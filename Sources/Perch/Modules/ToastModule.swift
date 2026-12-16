@@ -145,12 +145,22 @@ final class ToastModule: IslandModule {
         // Quiet mode keeps the pill still; acknowledgements of your own actions still show.
         if Self.isQuiet, !toast.ephemeral { return }
         queue.append(toast)
-        if current == nil { showNext() }
+        if !isCycling { showNext() }
     }
+
+    /// True from the first toast until the queue drains, including the pause
+    /// between toasts (`current` is nil then, so it can't be used to check).
+    /// Without this, a toast arriving in that pause started a second display
+    /// loop and the two loops cut each other's toasts short.
+    private var isCycling = false
 
     private func showNext() {
         queue.removeAll { $0.ephemeral && Date().timeIntervalSince($0.postedAt) > 2 }
-        guard !queue.isEmpty else { return }
+        guard !queue.isEmpty else {
+            isCycling = false
+            return
+        }
+        isCycling = true
         let toast = queue.removeFirst()
         current = toast
         Task {
