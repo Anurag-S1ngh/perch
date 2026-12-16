@@ -26,8 +26,11 @@ final class CalendarModule: IslandModule {
     override var expandedHeight: CGFloat { 178 }
 
     override func tabVisibilityChanged() {
+        guard isTabVisible else { return }
+        // Access may have been granted in System Settings since launch.
+        if authorized != true { checkAccess() }
         // Opening the tab always starts on today.
-        if isTabVisible { select(Date()) }
+        select(Date())
     }
 
     func select(_ date: Date) {
