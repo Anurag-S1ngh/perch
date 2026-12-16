@@ -66,6 +66,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        // Seed with whatever is frontmost now, so the first link after launch
+        // can also hand focus back.
+        if let front = NSWorkspace.shared.frontmostApplication,
+           front.processIdentifier != ProcessInfo.processInfo.processIdentifier {
+            lastOtherApp = front
+        }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
             let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
             MainActor.assumeIsolated {
