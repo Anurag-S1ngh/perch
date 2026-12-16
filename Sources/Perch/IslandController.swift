@@ -266,8 +266,14 @@ final class IslandController: ObservableObject {
     /// Opened with the mouse (hover or click): take keyboard focus so arrows,
     /// 1–7, Space and Esc work, without holding the island open. Focus goes
     /// back to your app as soon as the island closes.
-    func takeKeyboardFocusFromMouse() {
+    func takeKeyboardFocusFromMouse(deliberate: Bool = false) {
         guard isExpanded, UserDefaults.standard.bool(forKey: Prefs.hoverKeyboard) else { return }
+        // A hover while you're typing elsewhere must not steal your keystrokes
+        // (Space would toggle music, digits would switch tabs). A click is deliberate.
+        if !deliberate {
+            let sinceLastKey = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
+            guard sinceLastKey > 1.0 else { return }
+        }
         keyboardMode = true
         updateVisibility()
         if !NSApp.isActive {

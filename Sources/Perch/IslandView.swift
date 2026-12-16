@@ -74,7 +74,7 @@ struct IslandView: View {
             .onTapGesture {
                 if !controller.isExpanded {
                     controller.setExpanded(true)
-                    controller.takeKeyboardFocusFromMouse()
+                    controller.takeKeyboardFocusFromMouse(deliberate: true)
                 }
             }
             .onDrop(of: ShelfModule.dropTypes, isTargeted: $controller.isDropTargeted) { providers in
@@ -87,7 +87,7 @@ struct IslandView: View {
                     SecondaryBubble(module: second, height: size.height) {
                         controller.selectTab(second.id)
                         controller.setExpanded(true, autoSelectTab: false)
-                        controller.takeKeyboardFocusFromMouse()
+                        controller.takeKeyboardFocusFromMouse(deliberate: true)
                     }
                     .offset(x: IslandController.bubbleGap + IslandController.bubbleWidth(height: size.height))
                     .transition(.scale(scale: Motion.reduced ? 1 : 0.4, anchor: .leading).combined(with: .opacity))
