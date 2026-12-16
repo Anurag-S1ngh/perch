@@ -291,6 +291,8 @@ private struct PortRow: View {
     let port: ListeningPort
     let module: DevModule
     @State private var hovering = false
+    /// First click arms "Stop?"; a second click within 3s actually stops it.
+    @State private var confirming = false
 
     var body: some View {
         HStack(spacing: 6) {
@@ -303,8 +305,25 @@ private struct PortRow: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             Spacer(minLength: 0)
-            if hovering {
-                Button { module.kill(port) } label: {
+            if confirming {
+                Button {
+                    confirming = false
+                    module.kill(port)
+                } label: {
+                    Text("Stop?")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(.red))
+                }
+                .buttonStyle(.plain)
+                .help("Click again to stop \(port.process) (pid \(port.pid))")
+            } else if hovering {
+                Button {
+                    confirming = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { confirming = false }
+                } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(.red.opacity(0.8))
                 }
                 .buttonStyle(.plain)
