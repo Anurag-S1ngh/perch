@@ -4,33 +4,71 @@ A floating "island" for Macs without a notch: a small black pill at the top-cent
 
 Open source under the [MIT License](LICENSE). Not on the App Store: it uses a few private macOS APIs (lock screen widgets), so you build it yourself.
 
-## Requirements
+## Install
 
-- macOS 14 Sonoma or later (Apple silicon or Intel)
-- Xcode Command Line Tools with Swift 6 (`xcode-select --install`); the full Xcode app is optional
-- Optional: the GitHub CLI for CI status in the Dev tab, and an OpenCode Go or Anthropic API key for Ask AI
+There's no download yet: you build Perch on your own Mac, which takes about 5 minutes. You need macOS 14 Sonoma or later (Apple silicon or Intel).
 
-## Build & run
+**1. Install Apple's command-line tools** (skip if you already have Xcode or ran this before):
+
+```sh
+xcode-select --install
+```
+
+They must include Swift 6; current versions do. The full Xcode app isn't needed.
+
+**2. Download and build Perch:**
 
 ```sh
 git clone https://github.com/Anurag-S1ngh/perch.git
 cd perch
-scripts/setup-signing.sh      # once: local signing certificate (see Permissions)
-scripts/build-app.sh          # needs only the Xcode Command Line Tools
-open build/Perch.app
+scripts/setup-signing.sh      # once: creates a local signing certificate
+scripts/build-app.sh          # builds build/Perch.app
 ```
 
-`setup-signing.sh` is optional but recommended: it creates a self-signed certificate on your Mac only (nothing is downloaded or uploaded), so macOS remembers Perch's permissions across rebuilds.
+`setup-signing.sh` is optional but recommended: it creates a self-signed certificate on your Mac only (nothing is downloaded or uploaded), so macOS remembers Perch's permissions across rebuilds. Without it, you'd have to grant permissions again after every rebuild.
 
-On first launch a **Welcome & Permissions** window explains the basics and lets you allow everything in one place (reopen it from the capsule's right-click menu or Settings).
-
-For daily use, install it once so permissions and launch at login stick:
+**3. Move it to Applications and open it:**
 
 ```sh
-cp -R build/Perch.app /Applications/ && open /Applications/Perch.app
+cp -R build/Perch.app /Applications/
+open /Applications/Perch.app
 ```
 
-With Xcode installed you can also open `Package.swift` directly.
+Running it from `/Applications` makes permissions and launch at login stick.
+
+**4. First launch:** the pill appears at the top-center of your screen, and a **Welcome & Permissions** window explains the basics. Allow only what you want (Calendar, Spotify/Music control, Bluetooth, Accessibility); every feature works on its own. You can reopen the window from the pill's right-click menu or Settings.
+
+**5. Optional extras:**
+
+- Start Perch automatically: Settings → General → **Launch at login**.
+- Ask AI: paste an OpenCode Go or Anthropic API key in Settings → Ask AI (see [Ask AI providers](#ask-ai-providers)).
+- CI status in the Dev tab: `brew install gh && gh auth login`.
+
+Because you built it yourself, macOS doesn't show an "unidentified developer" warning. With Xcode installed you can also open `Package.swift` directly to build and debug.
+
+### Updating
+
+```sh
+cd perch
+git pull
+scripts/build-app.sh
+pkill -x Perch                  # quit the running copy
+rm -rf /Applications/Perch.app && cp -R build/Perch.app /Applications/
+open /Applications/Perch.app
+```
+
+Your settings, Shelf, clipboard history, AI chats and permissions carry over.
+
+### Uninstalling
+
+Quit Perch (right-click its capsule icon in the menu bar → **Quit Perch**, or run `pkill -x Perch`), then:
+
+```sh
+rm -rf /Applications/Perch.app
+rm -rf ~/Library/Application\ Support/Perch     # Shelf, clipboard history, AI chats, API keys
+defaults delete local.perch.app                  # preferences
+security delete-keychain ~/Library/Keychains/perch-signing.keychain-db   # only if you ran setup-signing.sh
+```
 
 ## Tabs (hover the pill)
 
