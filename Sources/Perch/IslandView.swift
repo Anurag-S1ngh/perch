@@ -30,9 +30,9 @@ struct IslandShape: Shape {
 struct IslandView: View {
     @ObservedObject var controller: IslandController
 
-    static var expandSpring: Animation { Motion.reduced ? Motion.fade : .spring(response: 0.48, dampingFraction: 0.74) }
-    static var collapseSpring: Animation { Motion.reduced ? Motion.fade : .spring(response: 0.36, dampingFraction: 0.9) }
-    static var morphSpring: Animation { Motion.reduced ? Motion.fade : .spring(response: 0.4, dampingFraction: 0.82) }
+    static var expandSpring: Animation { Motion.reduced ? Motion.fade : .spring(response: 0.38, dampingFraction: 0.78) }
+    static var collapseSpring: Animation { Motion.reduced ? Motion.fade : .spring(response: 0.28, dampingFraction: 0.92) }
+    static var morphSpring: Animation { Motion.reduced ? Motion.fade : .spring(response: 0.32, dampingFraction: 0.84) }
 
     var body: some View {
         let mode = controller.mode
@@ -281,9 +281,9 @@ extension AnyTransition {
         if Motion.reduced { return .opacity.animation(Motion.fade) }
         return .asymmetric(
             insertion: .modifier(active: BlurFade(amount: 1), identity: BlurFade(amount: 0))
-                .animation(.easeOut(duration: 0.3).delay(0.07)),
+                .animation(.easeOut(duration: 0.22).delay(0.03)),
             removal: .modifier(active: BlurFade(amount: 1), identity: BlurFade(amount: 0))
-                .animation(.easeIn(duration: 0.12))
+                .animation(.easeIn(duration: 0.1))
         )
     }
 
@@ -291,9 +291,9 @@ extension AnyTransition {
         if Motion.reduced { return .opacity.animation(Motion.fade) }
         return .asymmetric(
             insertion: .modifier(active: BlurFade(amount: 1, scale: 0.02), identity: BlurFade(amount: 0, scale: 0.02))
-                .animation(.easeOut(duration: 0.24).delay(0.04)),
+                .animation(.easeOut(duration: 0.18).delay(0.02)),
             removal: .modifier(active: BlurFade(amount: 1, scale: 0.02), identity: BlurFade(amount: 0, scale: 0.02))
-                .animation(.easeIn(duration: 0.1))
+                .animation(.easeIn(duration: 0.08))
         )
     }
 }
