@@ -275,6 +275,7 @@ final class IslandController: ObservableObject {
             return true
         }
         guard isExpanded, event.modifiers.intersection([.command, .control, .option]).isEmpty else { return false }
+        if let module = selectedModule, module.handleKey(event.code, controller: self) { return true }
         let isArrow = event.code == 123 || event.code == 124
 
         if let field = panel.firstResponder as? NSTextView {
@@ -322,6 +323,42 @@ final class IslandController: ObservableObject {
             return
         }
         (registry.module("ai") as? AIModule)?.captureSelection()
+        selectTab("ai")
+        setExpanded(true, autoSelectTab: false)
+        wantsAIFocus = true
+        activateForTyping()
+        objectWillChange.send()
+    }
+
+    var wantsClipboardFocus = false
+
+    func toggleClipboard() {
+        guard registry.module("clipboard")?.isEnabled == true else { return }
+        if isExpanded, selectedTab == "clipboard", panel.isKeyWindow {
+            collapse()
+            return
+        }
+        open(tab: "clipboard", typing: true)
+        wantsClipboardFocus = true
+        objectWillChange.send()
+    }
+
+    func open(tab id: String, typing: Bool = false) {
+        selectTab(id)
+        setExpanded(true, autoSelectTab: false)
+        if typing { beginTyping() }
+    }
+
+    func beginTyping() {
+        guard isExpanded else { return }
+        keyboardMode = true
+        updateVisibility()
+        activateForTyping()
+    }
+
+    func askAI(about text: String) {
+        guard let ai = registry.module("ai") as? AIModule, ai.isEnabled else { return }
+        ai.attachment = AIAttachment(kind: .clipboard, text: String(text.prefix(20_000)))
         selectTab("ai")
         setExpanded(true, autoSelectTab: false)
         wantsAIFocus = true

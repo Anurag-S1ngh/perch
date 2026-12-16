@@ -175,8 +175,9 @@ private struct WelcomeView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("HOW IT WORKS").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
                 Tip(icon: "cursorarrow", text: "Hover the pill to open it. Swipe down/up with two fingers to open/close, left/right to skip songs or switch tabs.")
-                Tip(icon: "keyboard", text: "⌥⇧Space opens the island from anywhere: ← → or 1–7 switch tabs, Space plays/pauses, Esc closes.")
+                Tip(icon: "keyboard", text: "⌥⇧Space opens the island from anywhere: ← → or 1–9 switch tabs, Space plays/pauses, Esc closes.")
                 Tip(icon: "sparkles", text: "⌥Space asks AI. Select text first to ask about it, or attach your clipboard.")
+                Tip(icon: "list.clipboard", text: "⌃⌥V opens your clipboard history: type to search, ↑ ↓ and ↩ to copy an item back.")
                 Tip(icon: "capsule", text: "Click the capsule in the menu bar to show/hide extra icons; right-click it for settings.")
             }
 

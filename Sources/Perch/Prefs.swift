@@ -34,6 +34,10 @@ enum Prefs {
     static let homeSystemStats = "home.systemStats"
     static let awakeDisplay = "awake.display"
     static let awakeLowBatteryStop = "awake.stopOnLowBattery"
+    static let clipboardLimit = "clipboard.limit"
+    static let clipboardPaste = "clipboard.pasteAfterChoosing"
+    static let clipboardPersist = "clipboard.persist"
+    static let clipboardFlash = "clipboard.flashOnCopy"
     static let downloadsToShelf = "downloads.addToShelf"
 
     static func registerDefaults() {
@@ -68,6 +72,10 @@ enum Prefs {
             homeSystemStats: true,
             awakeDisplay: true,
             awakeLowBatteryStop: true,
+            clipboardLimit: 50,
+            clipboardPaste: false,
+            clipboardPersist: true,
+            clipboardFlash: false,
             downloadsToShelf: true,
         ])
     }

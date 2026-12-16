@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hider: MenuBarHider!
     private var hudReplacer: SystemHUDReplacer!
     private var lockScreen: LockScreenController!
+    private var clipboardHotKey: HotKey?
     private var awake: AwakeModule!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -32,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             focus,
             calendar,
             shelf,
+            ClipboardModule(),
             DevModule(),
             AIModule(),
             battery,
@@ -64,7 +66,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { self?.controller.toggleKeyboard() }
         }
         if islandHotKey == nil { NSLog("Perch: ⌥⇧Space is taken by another app; island shortcut disabled") }
-
+        clipboardHotKey = HotKey(keyCode: kVK_ANSI_V, modifiers: controlKey | optionKey, id: 3) { [weak self] in
+            MainActor.assumeIsolated { self?.controller.toggleClipboard() }
+        }
+        if clipboardHotKey == nil { NSLog("Perch: ⌃⌥V is taken by another app; clipboard shortcut disabled") }
 
         NotificationCenter.default.addObserver(forName: .perchOpenSettings, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -135,6 +140,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let ask = menu.addItem(withTitle: "Ask AI", action: #selector(askAI), keyEquivalent: " ")
         ask.keyEquivalentModifierMask = [.option]
         ask.target = self
+        if registry.module("clipboard")?.isEnabled == true {
+            let clip = menu.addItem(withTitle: "Clipboard History", action: #selector(openClipboard), keyEquivalent: "v")
+            clip.keyEquivalentModifierMask = [.control, .option]
+            clip.target = self
+        }
         if awake.isEnabled {
             if awake.isActive {
                 let title = awake.endDate.map { "Turn Off Keep Awake (until \($0.formatted(date: .omitted, time: .shortened)))" }
@@ -212,6 +222,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case "toggle": awake.isActive ? awake.stop() : awake.start(minutes: minutes)
                 default: awake.start(minutes: max(0, minutes))
                 }
+            case "clipboard":
+                controller.toggleClipboard()
+                return
+            case "open":
+                let tab = argument.isEmpty ? "home" : argument
+                guard registry.tabModules.contains(where: { $0.id == tab }) else {
+                    NSLog("Perch: unknown tab \(tab)")
+                    continue
+                }
+                controller.visibility.unsnooze()
+                controller.open(tab: tab, typing: true)
+                return
             case "settings":
                 settings.show()
             case "welcome":
@@ -234,6 +256,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func showIsland() { controller.visibility.unsnooze() }
 
     @objc private func askAI() { controller.toggleAI() }
+    @objc private func openClipboard() { controller.toggleClipboard() }
     @objc private func stopAwake() { awake.stop() }
     @objc private func startAwake(_ sender: NSMenuItem) { awake.start(minutes: sender.tag) }
     @objc private func openIsland() { controller.toggleKeyboard() }

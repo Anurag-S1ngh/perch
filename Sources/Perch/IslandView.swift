@@ -182,6 +182,7 @@ private struct IslandQuickActions: View {
         let shelf = controller.registry.module("shelf") as? ShelfModule
         let ai = controller.registry.module("ai") as? AIModule
         let awake = controller.registry.module("awake") as? AwakeModule
+        let clipboard = controller.registry.module("clipboard") as? ClipboardModule
 
         if let focus {
             Button(focus.isRunning ? "Pause Focus" : "Start Focus") { focus.startPause() }
@@ -196,6 +197,9 @@ private struct IslandQuickActions: View {
                     }
                 }
             }
+        }
+        if let clipboard, clipboard.isEnabled {
+            Button("Clipboard History") { controller.toggleClipboard() }
         }
         if let ai, ai.isEnabled {
             Button("New AI Chat") {

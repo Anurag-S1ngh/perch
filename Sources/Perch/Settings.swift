@@ -41,7 +41,12 @@ struct SettingsView: View {
     @AppStorage(Prefs.homeSystemStats) private var homeSystemStats = true
     @AppStorage(Prefs.awakeDisplay) private var awakeDisplay = true
     @AppStorage(Prefs.awakeLowBatteryStop) private var awakeLowBatteryStop = true
+    @AppStorage(Prefs.clipboardLimit) private var clipboardLimit = 50
+    @AppStorage(Prefs.clipboardPaste) private var clipboardPaste = false
+    @AppStorage(Prefs.clipboardPersist) private var clipboardPersist = true
+    @AppStorage(Prefs.clipboardFlash) private var clipboardFlash = false
     @AppStorage(Prefs.downloadsToShelf) private var downloadsToShelf = true
+    @State private var confirmClearClipboard = false
 
     @State private var repos = DevModule.repoPaths
     @State private var apiKeyDraft = ""
@@ -83,7 +88,9 @@ struct SettingsView: View {
             Section("Keyboard shortcuts") {
                 LabeledContent("Open the island", value: "⌥⇧Space")
                 LabeledContent("Ask AI", value: "⌥Space")
-                LabeledContent("Switch tabs", value: "← →  or  1–7")
+                LabeledContent("Clipboard history", value: "⌃⌥V")
+                LabeledContent("Switch tabs", value: "← →  or  1–9")
+                LabeledContent("Move through clipboard history", value: "↑ ↓  then  ↩")
                 LabeledContent("Play / pause · Quick Look on Shelf", value: "Space")
                 LabeledContent("Close", value: "Esc")
             }
@@ -114,7 +121,7 @@ struct SettingsView: View {
                 }
                 Toggle("Haptic feedback on expand", isOn: $haptics)
                 Toggle("Keyboard control when opened with the mouse", isOn: $hoverKeyboard)
-                    .help("While the island is open, ← → / 1–7 / Space / Esc control it. Your app gets focus back when it closes.")
+                    .help("While the island is open, ← → / 1–9 / Space / Esc control it. Your app gets focus back when it closes.")
                 Toggle("Swipe gestures", isOn: $swipeGestures)
                     .help("Two-finger swipe on the island: down opens, up closes, left/right skips songs or switches tabs.")
             }
@@ -161,6 +168,7 @@ struct SettingsView: View {
                 Toggle("Low Power Mode", isOn: $notifyLowPower)
                 Toggle("Song changes", isOn: $notifySongChange)
                 Toggle("Going offline and back online", isOn: $notifyNetwork)
+                Toggle("Flash when you copy something", isOn: $clipboardFlash)
             } header: {
                 Text("Notifications")
             } footer: {
@@ -255,6 +263,43 @@ struct SettingsView: View {
                 Text("Keep Awake")
             } footer: {
                 Text("Start it from the cup on Home, the right-click menu or perch://awake?minutes=60. Changes apply the next time you start it.")
+            }
+
+            Section {
+                Picker("Remember", selection: $clipboardLimit) {
+                    Text("25 items").tag(25)
+                    Text("50 items").tag(50)
+                    Text("100 items").tag(100)
+                    Text("200 items").tag(200)
+                }
+                .onChange(of: clipboardLimit) { _, _ in
+                    NotificationCenter.default.post(name: .perchClipboardSettingsChanged, object: nil)
+                }
+                Toggle("Keep history after quitting", isOn: $clipboardPersist)
+                    .onChange(of: clipboardPersist) { _, _ in
+                        NotificationCenter.default.post(name: .perchClipboardSettingsChanged, object: nil)
+                    }
+                Toggle("Paste right away when you pick an item", isOn: $clipboardPaste)
+                if clipboardPaste, !AXIsProcessTrusted() {
+                    HStack {
+                        Text("Needs Accessibility permission; until then items are only copied.")
+                            .font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Allow…") { NotificationCenter.default.post(name: .perchOpenWelcome, object: nil) }
+                            .controlSize(.small)
+                    }
+                }
+                Button("Clear Clipboard History…", role: .destructive) { confirmClearClipboard = true }
+                    .confirmationDialog("Clear all clipboard history, including pinned items?",
+                                        isPresented: $confirmClearClipboard) {
+                        Button("Clear", role: .destructive) {
+                            NotificationCenter.default.post(name: .perchClearClipboard, object: nil)
+                        }
+                    }
+            } header: {
+                Text("Clipboard")
+            } footer: {
+                Text("⌃⌥V opens it from anywhere. Pinned items are kept beyond the limit. Passwords copied from password managers are never saved, and history stays on this Mac (~/Library/Application Support/Perch/Clipboard).")
             }
 
             Section {

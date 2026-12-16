@@ -37,6 +37,7 @@ class IslandModule: ObservableObject, Identifiable {
 
     func start() {}
     func tabVisibilityChanged() {}
+    func handleKey(_ code: UInt16, controller: IslandController) -> Bool { false }
 
     func flash(for seconds: Double) {
         isFlashing = true
@@ -92,4 +93,6 @@ extension Notification.Name {
     static let perchAPIKeyChanged = Notification.Name("perchAPIKeyChanged")
     static let perchRequestAccessibility = Notification.Name("perchRequestAccessibility")
     static let perchOpenWelcome = Notification.Name("perchOpenWelcome")
+    static let perchClipboardSettingsChanged = Notification.Name("perchClipboardSettingsChanged")
+    static let perchClearClipboard = Notification.Name("perchClearClipboard")
 }
