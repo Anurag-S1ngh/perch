@@ -234,8 +234,12 @@ final class IslandController: ObservableObject {
     func setExpanded(_ expanded: Bool, autoSelectTab: Bool = true) {
         guard expanded != isExpanded else { return }
         if expanded {
-            if autoSelectTab, let active = registry.activeModule {
-                selectTab(active.expandTab)
+            if autoSelectTab {
+                if let shelf = registry.module("shelf") as? ShelfModule, shelf.wantsReveal {
+                    selectTab("shelf")
+                } else if let active = registry.activeModule {
+                    selectTab(active.expandTab)
+                }
             }
             if UserDefaults.standard.bool(forKey: Prefs.haptics) {
                 NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)

@@ -49,6 +49,7 @@ final class ShelfModule: IslandModule {
     @Published private(set) var items: [ShelfItem] = []
     @Published private(set) var lastAdded: ShelfItem?
     @Published var previewURL: URL?
+    private(set) var revealOnNextOpen = false
     var hoveredItemID: UUID?
 
     init() { super.init(id: "shelf", name: "Shelf", icon: "tray.full.fill", basePriority: 20) }
@@ -88,18 +89,27 @@ final class ShelfModule: IslandModule {
         items.removeAll { $0.kind == item.kind && $0.value == item.value }
         items.insert(item, at: 0)
         lastAdded = item
+        revealOnNextOpen = true
         save()
         if shouldFlash, !isTabVisible { flash(for: 2.5) }
     }
 
     func remove(_ item: ShelfItem) {
         items.removeAll { $0.id == item.id }
+        if items.isEmpty { revealOnNextOpen = false }
         save()
     }
 
     func clear() {
         items.removeAll()
+        revealOnNextOpen = false
         save()
+    }
+
+    var wantsReveal: Bool { revealOnNextOpen && isEnabled && !items.isEmpty }
+
+    override func tabVisibilityChanged() {
+        if isTabVisible { revealOnNextOpen = false }
     }
 
     private func save() {

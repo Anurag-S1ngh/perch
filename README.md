@@ -113,7 +113,7 @@ Activities without a tab:
 - **Gets out of the way**: hides during full-screen video and presentations (video players, Keynote/PowerPoint, browsers in full screen), while the screen is shared or recorded, and when snoozed; the idle pill shrinks when an app's menus reach the middle (needs Accessibility). ⌥⇧Space still opens it.
 - **Quiet mode** keeps the pill still (notifications go to Recent). To follow macOS Focus, add two Shortcuts automations: “When any Focus turns on → Open URL `perch://quiet/on`” and “turns off → `perch://quiet/off`” (Apple's Focus API is reserved for apps with a special entitlement).
 - **Now Playing**: system volume slider and an output-device picker (speakers, AirPods, AirPlay).
-- **Shelf**: Space for Quick Look on the hovered file; right-click for Quick Look, AirDrop and Share; items clear themselves after a week (Settings → Modules).
+- **Shelf**: the first hover after something is added (dropped, added from Clipboard, or a finished download) opens straight on the Shelf so you see it; after that the island opens as usual. Space for Quick Look on the hovered file; right-click for Quick Look, AirDrop and Share; items clear themselves after a week (Settings → Modules).
 - **Focus**: drag up/down on the ring to set any length; pick the end sound in Settings → Modules.
 - **Status card**: connected AirPods / Bluetooth accessory battery (needs Bluetooth permission).
 - **Reduce Motion**: with System Settings › Accessibility › Display › Reduce motion on, springs become short fades and blur, scaling, sparkles, the waveform motion, the hover peek and the swipe nudge are turned off.
