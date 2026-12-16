@@ -8,7 +8,23 @@ final class FocusModule: IslandModule {
     @Published private(set) var phase: Phase = .focus
     @Published private(set) var endDate: Date?
     @Published private(set) var pausedRemaining: TimeInterval?
-    @Published private(set) var sessions = 0
+    /// Focus sessions completed today (persisted; resets at midnight).
+    var sessions: Int {
+        let d = UserDefaults.standard
+        guard let day = d.object(forKey: Self.sessionsDayKey) as? Date,
+              Calendar.current.isDateInToday(day) else { return 0 }
+        return d.integer(forKey: Self.sessionsKey)
+    }
+
+    private static let sessionsKey = "focus.sessionsToday"
+    private static let sessionsDayKey = "focus.sessionsDay"
+
+    private func recordSession() {
+        let d = UserDefaults.standard
+        d.set(sessions + 1, forKey: Self.sessionsKey) // `sessions` is 0 on a new day
+        d.set(Date(), forKey: Self.sessionsDayKey)
+        objectWillChange.send()
+    }
     @Published private(set) var justFinished: Phase?
 
     private var ticker: Timer?
@@ -81,7 +97,7 @@ final class FocusModule: IslandModule {
     private func finish(notify: Bool) {
         let finished = phase
         reset()
-        if finished == .focus { sessions += 1 }
+        if finished == .focus { recordSession() }
         phase = finished == .focus ? .rest : .focus
         if notify {
             Self.playEndSound()
