@@ -68,6 +68,15 @@ final class MediaModule: IslandModule {
             MainActor.assumeIsolated { self?.handle(info, from: .music) }
         }
         if Player.spotify.isRunning { refresh(.spotify) } else if Player.music.isRunning { refresh(.music) }
+
+        // A crashed or force-quit player never posts "Stopped": clear on quit.
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            let bundleID = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
+            MainActor.assumeIsolated {
+                guard let self, let player = self.player, player.bundleID == bundleID else { return }
+                self.clear()
+            }
+        }
     }
 
     override func tabVisibilityChanged() {
@@ -118,7 +127,10 @@ final class MediaModule: IslandModule {
     }
 
     private func refresh(_ source: Player) {
-        guard source.isRunning else { return }
+        guard source.isRunning else {
+            if player == source { clear() } // it quit without telling us
+            return
+        }
         let app = source.rawValue
         let script = """
         tell application "\(app)"
