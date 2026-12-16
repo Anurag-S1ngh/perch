@@ -103,14 +103,21 @@ final class VisibilityWatcher: ObservableObject {
     private func frontmostMenusMaxX() -> CGFloat? {
         guard AXIsProcessTrusted(), let app = NSWorkspace.shared.frontmostApplication,
               app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return nil }
-        if let cached = menuCache[app.processIdentifier] { return cached }
+        // 0 means "couldn't read" (cached so a stuck app isn't retried every tick).
+        if let cached = menuCache[app.processIdentifier] { return cached > 0 ? cached : nil }
+        menuCache[app.processIdentifier] = 0
 
         let element = AXUIElementCreateApplication(app.processIdentifier)
+        // These calls block the main thread; a hung app would otherwise stall
+        // Perch for the default 6 s on every tick.
+        AXUIElementSetMessagingTimeout(element, 0.2)
         var menuBar: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXMenuBarAttribute as CFString, &menuBar) == .success,
               let bar = menuBar else { return nil }
+        let barElement = bar as! AXUIElement
+        AXUIElementSetMessagingTimeout(barElement, 0.2)
         var children: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(bar as! AXUIElement, kAXChildrenAttribute as CFString, &children) == .success,
+        guard AXUIElementCopyAttributeValue(barElement, kAXChildrenAttribute as CFString, &children) == .success,
               let items = children as? [AXUIElement] else { return nil }
 
         var maxX: CGFloat = 0
