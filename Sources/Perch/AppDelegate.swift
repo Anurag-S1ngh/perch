@@ -86,7 +86,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !UserDefaults.standard.bool(forKey: Prefs.onboardingDone) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.welcome.show() }
         }
+
+        // Links that arrived while launching.
+        if !pendingURLs.isEmpty {
+            let urls = pendingURLs
+            pendingURLs.removeAll()
+            application(NSApp, open: urls)
+        }
     }
+
+    private var pendingURLs: [URL] = []
 
     private func setUpStatusItem() {
         MenuBarHider.seedDefaultPositions()
@@ -162,6 +171,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     ///   perch://quiet/on · perch://quiet/off · perch://quiet/toggle
     ///   perch://hide?minutes=60 · perch://show
     func application(_ application: NSApplication, open urls: [URL]) {
+        // A link that launches Perch can arrive before applicationDidFinishLaunching
+        // has built the controller and windows; queue it until then.
+        guard controller != nil else {
+            pendingURLs.append(contentsOf: urls)
+            return
+        }
         for url in urls where url.scheme == "perch" {
             let action = url.host() ?? ""
             let argument = url.pathComponents.dropFirst().first ?? ""
