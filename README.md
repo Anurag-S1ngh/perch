@@ -1,14 +1,26 @@
 # Perch
 
-A floating "island" for Macs without a notch: a small black pill at the top-center of your main display that springs open on hover. Plan and decisions: [../docs/ideas/perch.md](../docs/ideas/perch.md)
+A floating "island" for Macs without a notch: a small black pill at the top-center of your main display that springs open on hover, with music, a focus timer, your calendar, a file shelf, clipboard history, download progress, dev status and an AI prompt.
+
+Open source under the [MIT License](LICENSE). Not on the App Store: it uses a few private macOS APIs (lock screen widgets), so you build it yourself.
+
+## Requirements
+
+- macOS 14 Sonoma or later (Apple silicon or Intel)
+- Xcode Command Line Tools with Swift 6 (`xcode-select --install`); the full Xcode app is optional
+- Optional: the GitHub CLI for CI status in the Dev tab, and an OpenCode Go or Anthropic API key for Ask AI
 
 ## Build & run
 
 ```sh
+git clone https://github.com/Anurag-S1ngh/perch.git
+cd perch
 scripts/setup-signing.sh      # once: local signing certificate (see Permissions)
 scripts/build-app.sh          # needs only the Xcode Command Line Tools
 open build/Perch.app
 ```
+
+`setup-signing.sh` is optional but recommended: it creates a self-signed certificate on your Mac only (nothing is downloaded or uploaded), so macOS remembers Perch's permissions across rebuilds.
 
 On first launch a **Welcome & Permissions** window explains the basics and lets you allow everything in one place (reopen it from the capsule's right-click menu or Settings).
 
@@ -145,3 +157,15 @@ Perch asks only when a feature needs it, all from **Welcome & Permissions**: Cal
 | `VisibilityWatcher.swift` | Hides the island for full-screen media, screen sharing, snooze; menu overlap |
 
 **Adding a module:** subclass `IslandModule`, override `isLive` (or call `flash(for:)`), override `compactLeading/compactTrailing/expanded`, and register it in `AppDelegate`. Optional hooks: `showsIndicator` (a small icon in the idle pill / side bubble, like Keep Awake), `expandTab` (which tab opens when the pill is clicked while the module is live) and `handleKey(_:controller:)` (keys while its tab is open).
+
+## Privacy
+
+Perch has no analytics, accounts or servers. Everything it stores stays in `~/Library/Application Support/Perch` and Perch's preferences on your Mac. The only network requests are Ask AI (to the provider you pick, with your own key), the Dev tab's `gh` calls to GitHub (only for repos you add), and Spotify album artwork (from the artwork link Spotify itself provides).
+
+## Contributing
+
+Issues and pull requests are welcome. Keep each feature in its own module where you can, run `scripts/build-app.sh` before opening a PR, and use [Conventional Commits](https://www.conventionalcommits.org) messages (`feat:`, `fix:`, `docs:` …), like the existing history.
+
+## License
+
+[MIT](LICENSE)
