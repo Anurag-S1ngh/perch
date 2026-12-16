@@ -257,25 +257,93 @@ struct MediaArtwork: View {
     }
 }
 
-struct EqualizerBars: View {
+struct EqualizerBars: NSViewRepresentable {
     let isPlaying: Bool
     var tint: Color = .pink
 
-    var body: some View {
-        let still = Motion.reduced
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isPlaying || still)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            HStack(alignment: .center, spacing: 2) {
-                ForEach(0..<4, id: \.self) { i in
-                    let speed = [5.1, 6.7, 4.3, 7.9][i]
-                    let level = !isPlaying ? 0.15 : still ? [0.5, 0.8, 0.4, 0.65][i] : (sin(t * speed + Double(i) * 1.3) + 1) / 2
-                    Capsule()
-                        .fill(tint)
-                        .frame(width: 2.5, height: 3 + 9 * level)
-                }
-            }
-            .frame(height: 12)
+    func makeNSView(context: Context) -> EqualizerView { EqualizerView() }
+
+    func updateNSView(_ view: EqualizerView, context: Context) {
+        view.update(isPlaying: isPlaying, color: NSColor(tint).cgColor, still: Motion.reduced)
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: EqualizerView, context: Context) -> CGSize? {
+        EqualizerView.size
+    }
+}
+
+final class EqualizerView: NSView {
+    static let size = CGSize(width: 4 * 2.5 + 3 * 2, height: 12)
+    private static let periods: [CFTimeInterval] = [0.62, 0.47, 0.73, 0.40]
+    private static let stillLevels: [CGFloat] = [0.5, 0.8, 0.4, 0.65]
+    private static let minScale: CGFloat = 3 / 12
+
+    private var bars: [CALayer] = []
+    private var wantsAnimation = false
+
+    init() {
+        super.init(frame: NSRect(origin: .zero, size: Self.size))
+        wantsLayer = true
+        for i in 0..<4 {
+            let bar = CALayer()
+            bar.frame = CGRect(x: CGFloat(i) * 4.5, y: 0, width: 2.5, height: Self.size.height)
+            bar.cornerRadius = 1.25
+            bar.transform = CATransform3DMakeScale(1, Self.minScale, 1)
+            layer?.addSublayer(bar)
+            bars.append(bar)
         }
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var intrinsicContentSize: NSSize { Self.size }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if wantsAnimation { startAnimating() }
+    }
+
+    func update(isPlaying: Bool, color: CGColor, still: Bool) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for bar in bars { bar.backgroundColor = color }
+        CATransaction.commit()
+
+        if isPlaying, !still {
+            startAnimating()
+        } else {
+            stopAnimating(levels: isPlaying ? Self.stillLevels : Array(repeating: 0, count: 4))
+        }
+    }
+
+    private func startAnimating() {
+        wantsAnimation = true
+        guard window != nil, bars.first?.animation(forKey: "eq") == nil else { return }
+        let now = CACurrentMediaTime()
+        for (i, bar) in bars.enumerated() {
+            let anim = CABasicAnimation(keyPath: "transform.scale.y")
+            anim.fromValue = Self.minScale
+            anim.toValue = 1.0
+            anim.duration = Self.periods[i]
+            anim.autoreverses = true
+            anim.repeatCount = .infinity
+            anim.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            anim.beginTime = now - Double(i) * 0.21
+            anim.isRemovedOnCompletion = false
+            bar.add(anim, forKey: "eq")
+        }
+    }
+
+    private func stopAnimating(levels: [CGFloat]) {
+        wantsAnimation = false
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for (i, bar) in bars.enumerated() {
+            bar.removeAnimation(forKey: "eq")
+            let scale = Self.minScale + (1 - Self.minScale) * levels[i]
+            bar.transform = CATransform3DMakeScale(1, scale, 1)
+        }
+        CATransaction.commit()
     }
 }
 
