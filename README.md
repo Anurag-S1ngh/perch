@@ -24,15 +24,28 @@ With Xcode installed you can also open `Package.swift` directly.
 
 | Tab | What it does | Goes live in the pill when… |
 | --- | --- | --- |
-| Home | Big clock, Now Playing card (hidden when nothing plays), battery ring + focus timer | — |
+| Home | Big clock, Now Playing card (hidden when nothing plays), battery ring + focus timer, a strip with network speed / CPU / memory (click for Activity Monitor) and the **Keep Awake** cup | — |
 | Now Playing | Spotify / Apple Music artwork, progress, controls | music is playing |
 | Focus | Pomodoro timer with 15/25/50 presets | a timer is running or paused |
 | Calendar | Day agenda + month grid (click a day to see its events), **Join** button for Meet/Zoom/Teams links | a meeting starts within 10 min |
 | Shelf | Drop files, links or text on the island; drag them back out later | something is dropped |
+| Clipboard | History of what you copied (text, links, images, files): search, pin, drag out, Quick Look, add to Shelf, Ask AI; **⌃⌥V** opens it from anywhere | — |
 | Dev | Listening ports (click to open, hover × to stop), git branch / changes / ahead-behind, latest GitHub Actions run | CI is running or just finished |
 | Ask AI | Streaming answers from **OpenCode Go** (DeepSeek V4.1 Flash by default) or **Anthropic** (Claude); **⌥Space** opens it from anywhere | an answer is streaming / ready |
 
 The battery shows in the pill when you plug in or unplug, and stays there below 10%.
+
+Activities without a tab:
+
+- **Downloads**: a file downloading into `~/Downloads` shows its name, percentage and a progress ring in the pill; when it finishes you get “Downloaded <name>” with the file icon (click to show in Finder) and the file is added to the Shelf, so hovering the pill gives you something to drag. This uses the same progress macOS shows on the file in Finder, so it works for apps that report it (Safari and Chrome-based browsers do). macOS may ask once for access to the Downloads folder.
+- **Keep Awake**: stops the Mac (and, by default, the display) from going to sleep while idle, for 15 min / 30 min / 1 h / 2 h or until turned off. Start it from the cup on Home (click toggles, hold for durations), the right-click menu or `perch://awake`. While it's on, a small cup sits in the idle pill (or beside a live activity); it stops by itself below 10% battery.
+- **Offline / back online** notifications (Settings → Alerts & HUDs).
+
+### Clipboard history
+
+- Remembers the last 50 items (25–200 in Settings); pinned items are kept beyond that. Everything stays on this Mac in `~/Library/Application Support/Perch/Clipboard` (readable only by you), or only in memory if you turn off “Keep history after quitting”.
+- Never saves items marked as concealed or transient (how 1Password, Bitwarden and other password managers mark copied passwords) or anything copied from Keychain Access, Passwords, 1Password, Bitwarden, KeePassXC, LastPass or Dashlane.
+- **Click** an item (or **↑ ↓** then **↩**) to copy it back; turn on “Paste right away” to have Perch paste it into the app you were in (needs Accessibility). Right-click for Paste, Pin, Open, Quick Look, Add to Shelf, Ask AI About This and Delete. Items can also be dragged out.
 
 ### Island behaviour
 
@@ -45,7 +58,7 @@ The battery shows in the pill when you plug in or unplug, and stays there below 
 - **Little touches**: sparkle bursts when a focus session ends or the battery is full, haptics on swipes, quick confirmations (✓ Copied, "Next track") for actions.
 - **Two activities at once**: when a second thing is live (e.g. a focus timer while music plays), it rides alongside in a small bubble; click it to open that tab.
 - **Recent** (🔔 in the expanded header): the last 25 notifications, including ones that only flashed or were silenced.
-- **Right-click the pill** for quick actions: Start/Pause Focus · New AI Chat · Clear Shelf · Quiet Mode · Hide Island for 1 Hour · Settings.
+- **Right-click the pill** for quick actions: Start/Pause Focus · Keep Awake · Clipboard History · New AI Chat · Clear Shelf · Quiet Mode · Hide Island for 1 Hour · Settings.
 - **Gets out of the way**: hides during full-screen video and presentations (video players, Keynote/PowerPoint, browsers in full screen), while the screen is shared or recorded, and when snoozed; the idle pill shrinks when an app's menus reach the middle (needs Accessibility). ⌥⇧Space still opens it.
 - **Quiet mode** keeps the pill still (notifications go to Recent). To follow macOS Focus, add two Shortcuts automations: “When any Focus turns on → Open URL `perch://quiet/on`” and “turns off → `perch://quiet/off`” (Apple's Focus API is reserved for apps with a special entitlement).
 - **Now Playing**: system volume slider and an output-device picker (speakers, AirPods, AirPlay).
@@ -59,7 +72,8 @@ The battery shows in the pill when you plug in or unplug, and stays there below 
 | Shortcut | Does |
 | --- | --- |
 | **⌥⇧Space** | Open/close the island with keyboard control |
-| **← / →** or **1–7** | Switch tabs, whether the island was opened by shortcut, hover or click (Settings → Island → "Keyboard control when opened with the mouse"; your app gets focus back when the island closes). Arrows wrap around (← on Home → Ask AI) and also work on Ask AI while its input is empty |
+| **⌃⌥V** | Clipboard history: type to search, **↑ / ↓** to move, **↩** to copy (or paste) |
+| **← / →** or **1–9** | Switch tabs, whether the island was opened by shortcut, hover or click (Settings → Island → "Keyboard control when opened with the mouse"; your app gets focus back when the island closes). Arrows wrap around (← on Home → Ask AI) and also work on Ask AI while its input is empty |
 | **Space** | Play/pause music |
 | **Esc** | Close the island |
 | **⌥Space** | Ask AI (grabs any text you've selected first) |
@@ -96,9 +110,11 @@ pbpaste | build/Perch.app/Contents/MacOS/Perch --store-key opencode-go   # or: a
 
 Handy for Shortcuts automations: `perch://quiet/on` · `perch://quiet/off` · `perch://quiet/toggle` · `perch://hide?minutes=60` · `perch://show` · `perch://settings` · `perch://welcome`.
 
+Also: `perch://awake` (until turned off) · `perch://awake?minutes=60` · `perch://awake/off` · `perch://awake/toggle` · `perch://clipboard` · `perch://open/<tab>` with `home`, `media`, `focus`, `calendar`, `shelf`, `clipboard`, `dev` or `ai`.
+
 ## Permissions
 
-Perch asks only when a feature needs it, all from **Welcome & Permissions**: Calendar, control of Spotify/Music, Bluetooth, and Accessibility (hiding the macOS volume/brightness indicator, sending selected text to Ask AI).
+Perch asks only when a feature needs it, all from **Welcome & Permissions**: Calendar, control of Spotify/Music, Bluetooth, and Accessibility (hiding the macOS volume/brightness indicator, sending selected text to Ask AI, pasting a clipboard item for you). macOS itself may ask once for the Downloads folder when the first download finishes.
 
 **Stable signing:** `scripts/setup-signing.sh` creates a self-signed "Perch Developer" certificate in its own keychain (`perch-signing`, random password stored in `~/Library/Application Support/Perch/signing-keychain.pass`), and `build-app.sh` signs with it. A stable identity means macOS keeps Perch's permissions across rebuilds. Without it, builds are ad-hoc signed and permissions reset every rebuild.
 
@@ -120,6 +136,7 @@ Perch asks only when a feature needs it, all from **Welcome & Permissions**: Cal
 | `IslandModule.swift` | Module base class and registry (highest-priority live module owns the pill) |
 | `Modules/*.swift` | One file per feature |
 | `Support/System.swift` | Shell runner, AppleScript runner, secrets file, global hotkeys |
+| `Support/SystemMonitor.swift` | CPU / memory / network sampling for Home, offline/online notifications |
 | `Settings.swift` | Settings window |
 | `Welcome.swift` | Welcome & Permissions window, permission checks |
 | `LockScreen.swift` | Island + widgets above the lock screen (SkyLight) |
@@ -127,4 +144,4 @@ Perch asks only when a feature needs it, all from **Welcome & Permissions**: Cal
 | `MenuBarHider.swift` | Menu bar icon hiding |
 | `VisibilityWatcher.swift` | Hides the island for full-screen media, screen sharing, snooze; menu overlap |
 
-**Adding a module:** subclass `IslandModule`, override `isLive` (or call `flash(for:)`), override `compactLeading/compactTrailing/expanded`, and register it in `AppDelegate`.
+**Adding a module:** subclass `IslandModule`, override `isLive` (or call `flash(for:)`), override `compactLeading/compactTrailing/expanded`, and register it in `AppDelegate`. Optional hooks: `showsIndicator` (a small icon in the idle pill / side bubble, like Keep Awake), `expandTab` (which tab opens when the pill is clicked while the module is live) and `handleKey(_:controller:)` (keys while its tab is open).
