@@ -43,7 +43,7 @@ enum Prefs {
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
-            pillWidth: 180.0,
+            pillWidth: 150.0,
             hoverDelay: 0.12,
             haptics: true,
             focusMinutes: 25,

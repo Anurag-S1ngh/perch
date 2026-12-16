@@ -11,7 +11,7 @@ struct SettingsView: View {
 
     let modules: [ModuleInfo]
 
-    @AppStorage(Prefs.pillWidth) private var pillWidth = 180.0
+    @AppStorage(Prefs.pillWidth) private var pillWidth = 150.0
     @AppStorage(Prefs.hoverDelay) private var hoverDelay = 0.12
     @AppStorage(Prefs.haptics) private var haptics = true
     @AppStorage(Prefs.hoverKeyboard) private var hoverKeyboard = true

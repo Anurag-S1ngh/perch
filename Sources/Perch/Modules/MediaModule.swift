@@ -29,7 +29,9 @@ final class MediaModule: IslandModule {
 
     override var expandedHeight: CGFloat { player == nil ? 104 : 136 }
     override var isLive: Bool { isFlashing || isPlaying }
-    override var compactWidth: CGFloat? { isFlashing ? 380 : nil }
+    override var compactWidth: CGFloat? {
+        isFlashing ? 380 : CGFloat(UserDefaults.standard.double(forKey: Prefs.pillWidth)) + 50
+    }
     override var notchWing: CGFloat { 54 }
     override var prefersBelowNotch: Bool { isFlashing }
 
