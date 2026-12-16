@@ -254,6 +254,12 @@ final class BrightnessWatcher {
     }
 
     private func poll() {
+        // Brightness HUD off: do no work, and forget the old value so turning it
+        // back on doesn't show a stale jump.
+        guard UserDefaults.standard.bool(forKey: Prefs.hudBrightness) else {
+            last = nil
+            return
+        }
         guard let now = read() else { return }
         defer { last = now }
         guard let last else { return }
