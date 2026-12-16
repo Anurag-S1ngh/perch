@@ -3,8 +3,6 @@ import EventKit
 import CoreBluetooth
 import ApplicationServices
 
-// MARK: Permission status
-
 enum PermissionState: Equatable {
     case granted
     case notAsked
@@ -30,7 +28,6 @@ enum PermissionState: Equatable {
     }
 }
 
-/// One place that knows how to check and request each permission Perch uses.
 @MainActor
 enum Permissions {
     static var calendar: PermissionState {
@@ -55,8 +52,6 @@ enum Permissions {
         ("Spotify", "com.spotify.client"), ("Music", "com.apple.Music"),
     ]
 
-    /// Automation (Apple Events) permission for Spotify / Music. macOS can only
-    /// check this while the app is running.
     nonisolated static func automation(_ bundleID: String, ask: Bool = false) -> PermissionState {
         guard !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty else {
             return .unavailable("Open it first")
@@ -66,7 +61,7 @@ enum Permissions {
         switch AEDeterminePermissionToAutomateTarget(desc, typeWildCard, typeWildCard, ask) {
         case noErr: return .granted
         case OSStatus(errAEEventNotPermitted): return .denied
-        default: return .notAsked // errAEEventWouldRequireUserConsent
+        default: return .notAsked
         }
     }
 
@@ -75,15 +70,10 @@ enum Permissions {
     }
 }
 
-// MARK: Views
-
-/// Rows for every permission, with live status and an action button.
-/// Used in the welcome window and in Settings.
 struct PermissionsList: View {
     let calendarModule: CalendarModule?
 
     var body: some View {
-        // Re-check every second so statuses update as soon as you answer a prompt.
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             VStack(spacing: 10) {
                 PermissionRow(icon: "calendar", tint: .red, title: "Calendar",
@@ -104,7 +94,6 @@ struct PermissionsList: View {
                         if state == .denied {
                             Permissions.openPrivacyPane("Privacy_Automation")
                         } else {
-                            // Asking blocks until answered, so do it off the main thread.
                             DispatchQueue.global().async { _ = Permissions.automation(app.bundleID, ask: true) }
                         }
                     }
@@ -243,11 +232,8 @@ final class WelcomeWindowController {
             w.title = "Welcome to Perch"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
-            // Open on the Space you're in, even over a full-screen app.
             w.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
             w.level = .floating
-            // Closing with the red button counts as "seen" too; otherwise the
-            // welcome window would pop up again on every launch.
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
                 UserDefaults.standard.set(true, forKey: Prefs.onboardingDone)
             }
@@ -255,7 +241,6 @@ final class WelcomeWindowController {
         }
         NSApp.activate()
         if let window {
-            // Size to the SwiftUI content first, then centre on the current screen.
             if let size = window.contentViewController?.view.fittingSize, size.width > 0 {
                 window.setContentSize(size)
             }

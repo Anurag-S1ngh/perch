@@ -7,14 +7,11 @@ struct ShelfItem: Identifiable, Codable, Equatable {
 
     var id = UUID()
     let kind: Kind
-    /// File path, URL string or the text itself.
     let value: String
-    /// When it was dropped (nil for items saved by older versions).
     var added: Date? = Date()
 
     var fileURL: URL? { kind == .file ? URL(fileURLWithPath: value) : nil }
 
-    /// What sharing/AirDrop should send.
     var shareItem: Any {
         switch kind {
         case .file: return URL(fileURLWithPath: value)
@@ -44,8 +41,6 @@ struct ShelfItem: Identifiable, Codable, Equatable {
     }
 }
 
-/// Temporary holding area: drop files, links or text on the island,
-/// drag them back out later.
 @MainActor
 final class ShelfModule: IslandModule {
     static let dropTypes: [UTType] = [.fileURL, .url, .plainText]
@@ -53,9 +48,7 @@ final class ShelfModule: IslandModule {
 
     @Published private(set) var items: [ShelfItem] = []
     @Published private(set) var lastAdded: ShelfItem?
-    /// File shown in Quick Look (nil = closed).
     @Published var previewURL: URL?
-    /// Tile under the pointer, for Space → Quick Look.
     var hoveredItemID: UUID?
 
     init() { super.init(id: "shelf", name: "Shelf", icon: "tray.full.fill", basePriority: 20) }
@@ -67,7 +60,6 @@ final class ShelfModule: IslandModule {
            let saved = try? JSONDecoder().decode([ShelfItem].self, from: data) {
             items = saved.filter(\.fileExists)
         }
-        // Auto-clear: drop items older than the chosen number of days (0 = never).
         let days = UserDefaults.standard.integer(forKey: Prefs.shelfAutoClearDays)
         if days > 0 {
             let cutoff = Date().addingTimeInterval(-Double(days) * 86_400)
@@ -78,10 +70,9 @@ final class ShelfModule: IslandModule {
         }
     }
 
-    /// Quick Look the hovered file (or the newest one). Returns false if there's nothing to preview.
     @discardableResult
     func quickLookHovered() -> Bool {
-        if previewURL != nil { previewURL = nil; return true } // Space again closes it
+        if previewURL != nil { previewURL = nil; return true }
         let item = items.first { $0.id == hoveredItemID && $0.kind == .file } ?? items.first { $0.kind == .file }
         guard let url = item?.fileURL else { return false }
         previewURL = url
@@ -295,7 +286,7 @@ private struct ShelfTile: View {
         }
         .onTapGesture {
             module.open(item)
-            if item.kind == .text { confirmCopied() } // clicking text copies it
+            if item.kind == .text { confirmCopied() }
         }
         .onDrag { item.itemProvider() }
         .contextMenu {

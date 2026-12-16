@@ -3,12 +3,6 @@ import ApplicationServices
 import CoreAudio
 import AudioToolbox
 
-/// Replaces macOS's own volume/brightness indicator with Perch's HUD.
-///
-/// An event tap catches the media keys (system-defined events), Perch applies
-/// the change itself and swallows the key, so macOS never draws its indicator.
-/// Needs Accessibility permission; anything Perch can't handle (an output
-/// without software volume, no built-in display) passes through untouched.
 @MainActor
 final class SystemHUDReplacer {
     private static let systemDefinedType: UInt32 = 14
@@ -43,8 +37,6 @@ final class SystemHUDReplacer {
         if wantsVolume || wantsBrightness { start() } else { stop() }
     }
 
-    /// Shows the system Accessibility prompt, then starts as soon as it's granted
-    /// (no relaunch needed).
     func requestPermission() {
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
@@ -105,7 +97,6 @@ final class SystemHUDReplacer {
     }
 
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
-        // macOS disables slow taps; switch it straight back on.
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return Unmanaged.passUnretained(event)
@@ -116,7 +107,6 @@ final class SystemHUDReplacer {
         }
         let key = (ns.data1 & 0xFFFF_0000) >> 16
         let isDown = ((ns.data1 & 0xFF00) >> 8) == 0xA
-        // ⌥⇧ + key = quarter steps, like macOS.
         let fine = ns.modifierFlags.contains(.option) && ns.modifierFlags.contains(.shift)
         let step: Float = fine ? 1 / 64 : 1 / 16
 
@@ -132,7 +122,6 @@ final class SystemHUDReplacer {
                     if key == Self.keySoundUp { AudioControl.setMuted(device, false) }
                     AudioControl.setVolume(device, target)
                 }
-                // Show even at the limits (e.g. pressing up at 100%), like macOS does.
                 hud.show(.volume, level: AudioControl.volume(device) ?? 0, muted: AudioControl.isMuted(device))
             }
             return nil
@@ -153,7 +142,6 @@ final class SystemHUDReplacer {
     }
 }
 
-/// Default output device volume / mute via CoreAudio.
 enum AudioControl {
     private static var volumeAddress = AudioObjectPropertyAddress(
         mSelector: kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
@@ -205,7 +193,6 @@ enum AudioControl {
         let name: String
     }
 
-    /// Every device that can play sound (speakers, headphones, AirPods, AirPlay…).
     static func outputDevices() -> [OutputDevice] {
         var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices,
                                                  mScope: kAudioObjectPropertyScopeGlobal,
@@ -248,7 +235,6 @@ enum AudioControl {
     }
 }
 
-/// Built-in display brightness through the private DisplayServices framework.
 enum BrightnessControl {
     private typealias Get = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
     private typealias Set = @convention(c) (CGDirectDisplayID, Float) -> Int32

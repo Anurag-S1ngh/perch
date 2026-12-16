@@ -3,8 +3,6 @@ import IOKit.ps
 import IOBluetooth
 import CoreBluetooth
 
-/// Shows a quick moment when the charger is connected/disconnected and
-/// stays live when the battery is critically low.
 @MainActor
 final class BatteryModule: IslandModule {
     @Published private(set) var hasBattery = false
@@ -13,7 +11,6 @@ final class BatteryModule: IslandModule {
     @Published private(set) var isPluggedIn = false
     @Published private(set) var minutesRemaining: Int?
 
-    /// Connected Bluetooth accessories that report a battery level (e.g. AirPods).
     struct Accessory: Identifiable, Equatable {
         var id: String { name }
         let name: String
@@ -23,8 +20,6 @@ final class BatteryModule: IslandModule {
     @Published private(set) var accessories: [Accessory] = []
     private var accessoryTimer: Timer?
 
-    /// Only with Bluetooth permission already granted: reading devices
-    /// otherwise triggers the permission prompt.
     func refreshAccessories() {
         guard CBManager.authorization == .allowedAlways else {
             if !accessories.isEmpty { accessories = [] }
@@ -104,7 +99,7 @@ final class BatteryModule: IslandModule {
             if !plugged, percent <= 20, !warnedLow, didInitialRead {
                 warnedLow = true
                 ToastModule.log("exclamationmark.triangle.fill", "Low battery", "\(percent)%")
-                flash(for: 5) // low battery shows even in Quiet mode
+                flash(for: 5)
             }
             if plugged { warnedLow = false }
             didInitialRead = true

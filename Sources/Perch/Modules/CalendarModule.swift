@@ -1,24 +1,17 @@
 import SwiftUI
 import EventKit
 
-/// Today's remaining events; goes live 10 minutes before a meeting starts.
 @MainActor
 final class CalendarModule: IslandModule {
     private let store = EKEventStore()
     @Published private(set) var events: [EKEvent] = []
-    /// nil = not asked yet
     @Published private(set) var authorized: Bool?
     @Published private(set) var tick = Date()
     private var timer: Timer?
 
-    // Month view state
-    /// Day picked in the month grid (start of day).
     @Published private(set) var selectedDate = Calendar.current.startOfDay(for: Date())
-    /// First day of the month shown in the grid.
     @Published private(set) var displayedMonth = CalendarModule.startOfMonth(Date())
-    /// All of the selected day's events, including all-day and past ones.
     @Published private(set) var selectedDayEvents: [EKEvent] = []
-    /// Day-of-month numbers in the displayed month that have events (for dots).
     @Published private(set) var busyDays: Set<Int> = []
 
     init() { super.init(id: "calendar", name: "Calendar", icon: "calendar", basePriority: 75) }
@@ -27,9 +20,7 @@ final class CalendarModule: IslandModule {
 
     override func tabVisibilityChanged() {
         guard isTabVisible else { return }
-        // Access may have been granted in System Settings since launch.
         if authorized != true { checkAccess() }
-        // Opening the tab always starts on today.
         select(Date())
     }
 
@@ -74,7 +65,6 @@ final class CalendarModule: IslandModule {
         let predicate = store.predicateForEvents(withStart: displayedMonth, end: end, calendars: nil)
         var days = Set<Int>()
         for event in store.events(matching: predicate) {
-            // Multi-day events mark every day they cover within the month.
             var day = max(Calendar.current.startOfDay(for: event.startDate), displayedMonth)
             while day < event.endDate, day < end {
                 days.insert(Calendar.current.component(.day, from: day))
@@ -89,7 +79,6 @@ final class CalendarModule: IslandModule {
     var currentEvent: EKEvent? { events.first { $0.startDate <= tick && $0.endDate > tick } }
     var upcomingEvent: EKEvent? { events.first { $0.startDate > tick } }
 
-    /// Event starting within 10 minutes, or one that started in the last 2.
     var soonEvent: EKEvent? {
         events.first {
             let delta = $0.startDate.timeIntervalSince(tick)
@@ -118,7 +107,7 @@ final class CalendarModule: IslandModule {
             authorized = true
             reload()
         case .notDetermined:
-            authorized = nil // the tab offers an "Allow" button; no surprise prompt at launch
+            authorized = nil
         default:
             authorized = false
         }
@@ -154,7 +143,6 @@ final class CalendarModule: IslandModule {
         return date.formatted(date: .omitted, time: .shortened)
     }
 
-    /// Video-call link from the event URL, location or notes.
     static func meetingLink(for event: EKEvent) -> URL? {
         if let url = event.url, url.scheme?.hasPrefix("http") == true { return url }
         let haystack = [event.location, event.notes].compactMap { $0 }.joined(separator: " ")
@@ -205,7 +193,6 @@ private struct CalendarCompact: View {
     }
 }
 
-/// Day + agenda on the left, month grid on the right. Click a day to see its events.
 private struct CalendarExpanded: View {
     @ObservedObject var module: CalendarModule
 
@@ -304,7 +291,7 @@ private struct AgendaRow: View {
                     .tint(.green)
             }
         }
-        .opacity(event.endDate < now ? 0.45 : 1) // finished events fade back
+        .opacity(event.endDate < now ? 0.45 : 1)
     }
 
     private var timeText: String {
@@ -321,14 +308,13 @@ private struct MonthGrid: View {
     @State private var hoveredDay: Int?
 
     private let cell = CGSize(width: 25, height: 20)
-    /// Monday-first, like the reference widget.
     private let weekdaySymbols = ["M", "T", "W", "T", "F", "S", "S"]
 
     var body: some View {
         let calendar = Calendar.current
         let month = module.displayedMonth
         let dayCount = calendar.range(of: .day, in: .month, for: month)?.count ?? 30
-        let leading = (calendar.component(.weekday, from: month) + 5) % 7 // Mon = 0
+        let leading = (calendar.component(.weekday, from: month) + 5) % 7
         let rows = Int(ceil(Double(leading + dayCount) / 7))
         let today = calendar.startOfDay(for: module.tick)
         let isCurrentMonth = calendar.isDate(month, equalTo: today, toGranularity: .month)

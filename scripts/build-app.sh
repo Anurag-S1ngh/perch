@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Builds Perch.app into ./build. Usage: scripts/build-app.sh [release|debug]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -13,11 +12,6 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/Perch" "$APP/Contents/MacOS/Perch"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
-# Sign with the local "Perch Developer" certificate when it exists: a stable
-# identity means macOS keeps Perch's permissions (Calendar, Accessibility,
-# Bluetooth, Keychain…) across rebuilds. It lives in its own keychain
-# (perch-signing) with a random password, so signing never prompts and the
-# login keychain isn't involved. Falls back to ad-hoc signing.
 IDENTITY="Perch Developer"
 KEYCHAIN="$HOME/Library/Keychains/perch-signing.keychain-db"
 PASSFILE="$HOME/Library/Application Support/Perch/signing-keychain.pass"

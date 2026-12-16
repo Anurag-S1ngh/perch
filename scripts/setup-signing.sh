@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# One-time setup: creates a self-signed "Perch Developer" code-signing
-# certificate in a dedicated keychain, so rebuilt copies of Perch keep their
-# macOS permissions. Safe to re-run (it replaces the old certificate, after
-# which permissions need granting once more).
 set -euo pipefail
 
 SUP="$HOME/Library/Application Support/Perch"
@@ -17,7 +13,7 @@ PW="$(cat "$PASSFILE")"
 
 security delete-keychain "$KEYCHAIN" 2>/dev/null || true
 security create-keychain -p "$PW" "$KEYCHAIN"
-security set-keychain-settings "$KEYCHAIN"   # never auto-lock
+security set-keychain-settings "$KEYCHAIN"
 security unlock-keychain -p "$PW" "$KEYCHAIN"
 
 openssl req -x509 -newkey rsa:2048 -keyout "$WORK/key.pem" -out "$WORK/cert.pem" -days 3650 -nodes \

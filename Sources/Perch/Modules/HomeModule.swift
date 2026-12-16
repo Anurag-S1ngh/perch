@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// The default tab: the big clock plus two widget cards
-/// (Now Playing, battery & focus). Every card is actionable.
 @MainActor
 final class HomeModule: IslandModule {
     let battery: BatteryModule
@@ -18,7 +16,6 @@ final class HomeModule: IslandModule {
     override var isLive: Bool { false }
     override var isEnabled: Bool { true }
     override var expandedHeight: CGFloat { 112 }
-    /// Narrower when there's no music card, so there's no empty gap.
     override var expandedWidth: CGFloat? { media.player == nil ? 412 : nil }
 
     override func expanded() -> AnyView {
@@ -37,9 +34,7 @@ private struct HomeView: View {
         HStack(spacing: 8) {
             ClockBlock()
                 .frame(width: 140, alignment: .leading)
-                .padding(.trailing, 12) // more breathing room between the clock and the cards
-            // Only when Spotify/Music has a track; otherwise the status card
-            // widens (and the island narrows) so there's no empty gap.
+                .padding(.trailing, 12)
             if media.player != nil {
                 NowPlayingCard(media: media)
                     .frame(maxWidth: .infinity)
@@ -56,9 +51,6 @@ private struct HomeView: View {
     }
 }
 
-// MARK: Cards
-
-/// Shared card chrome. Hover brightens it a touch when it's tappable.
 private struct Card<Content: View>: View {
     var action: (() -> Void)? = nil
     @ViewBuilder let content: Content
@@ -147,8 +139,6 @@ private struct NowPlayingCard: View {
     }
 }
 
-/// Battery ring + focus timer (tap the card to start/pause focus).
-/// Compact next to the music card; wide, with details, when it's alone.
 private struct StatusCard: View {
     @ObservedObject var battery: BatteryModule
     @ObservedObject var focus: FocusModule
@@ -211,7 +201,6 @@ private struct StatusCard: View {
         }
     }
 
-    /// e.g. "AirPods Pro 80%" (wide) or "🎧 80%" (compact).
     private func accessoryLabel(_ accessory: BatteryModule.Accessory, showName: Bool) -> some View {
         HStack(spacing: 4) {
             Image(systemName: accessory.icon).font(.system(size: 9, weight: .semibold))

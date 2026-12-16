@@ -1,11 +1,5 @@
 import AppKit
 
-/// Hides third-party menu bar icons, Bartender/Ice style.
-///
-/// A divider status item sits to the left of Perch's own icon. Icons you
-/// ⌘-drag to the left of the divider are hidden by stretching the divider
-/// to a huge width, which pushes them off the menu bar. Clicking Perch's
-/// icon brings them back.
 @MainActor
 final class MenuBarHider {
     private static let collapsedLength: CGFloat = 10_000
@@ -18,8 +12,6 @@ final class MenuBarHider {
     var isEnabled: Bool { UserDefaults.standard.bool(forKey: Prefs.hideIconsEnabled) }
     var isDividerVisible: Bool { divider.isVisible }
 
-    /// Create *after* the toggle item: new status items are inserted to the
-    /// left, so the divider starts out just left of Perch's icon.
     init(toggleItem: NSStatusItem) {
         self.toggleItem = toggleItem
         divider = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -31,7 +23,6 @@ final class MenuBarHider {
             button.toolTip = "Perch: icons left of this line hide when you click the Perch icon. ⌘-drag icons to move them."
         }
         applyEnabled()
-        // Wait for the menu bar to lay the items out before measuring them.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, self.isEnabled else { return }
@@ -53,7 +44,6 @@ final class MenuBarHider {
     func setCollapsed(_ collapsed: Bool, userInitiated: Bool) {
         autoHideWork?.cancel()
         if collapsed, !dividerIsLeftOfToggle {
-            // Collapsing now would push Perch's own icon off-screen too.
             if userInitiated { showMisplacedAlert() }
             return
         }
@@ -85,13 +75,6 @@ final class MenuBarHider {
         alert.runModal()
     }
 
-    /// First launch only: place Perch's icon and the divider just left of the
-    /// right-most system icons (clock, Control Center, Spotlight, battery,
-    /// input, Bluetooth, Wi-Fi, Focus), so everything further left — the
-    /// usual third-party clutter — is hidden by default. Without this, new
-    /// status items land far left, often underneath the island itself.
-    /// The menu bar remembers positions under these keys afterwards
-    /// (including after you ⌘-drag them).
     static func seedDefaultPositions(keepVisible: Int = 8) {
         let defaults = UserDefaults.standard
         let mainKey = "NSStatusItem Preferred Position perch.main"
@@ -112,7 +95,7 @@ final class MenuBarHider {
         }
         .sorted(by: >)
 
-        guard minXs.count > keepVisible else { return } // not cluttered; default placement is fine
+        guard minXs.count > keepVisible else { return }
         let anchor = minXs[keepVisible - 1]
         let position = screen.frame.maxX - anchor + 8
         defaults.set(position, forKey: mainKey)

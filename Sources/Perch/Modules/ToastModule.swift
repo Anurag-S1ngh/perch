@@ -7,7 +7,6 @@ extension Notification.Name {
     static let perchBluetoothChanged = Notification.Name("perchBluetoothChanged")
 }
 
-/// A short-lived island notification.
 struct Toast: Identifiable {
     enum Accessory {
         case none
@@ -22,38 +21,26 @@ struct Toast: Identifiable {
     var subtitle: String?
     var accessory: Accessory = .none
     var duration: Double = 3
-    /// Celebratory sparkle burst behind the icon.
     var sparkle = false
-    /// Animate a closed padlock opening.
     var unlock = false
-    /// Quick acknowledgements: dropped if they can't show within a moment,
-    /// so they never appear stale (e.g. after the island closes).
     var ephemeral = false
     let postedAt = Date()
 
-    /// Short "done" confirmation in the pill.
     static func ack(_ icon: String, _ title: String, tint: Color = .white) -> Toast {
         Toast(icon: icon, tint: tint, title: title, duration: 1.3, ephemeral: true)
     }
 }
 
-/// Shows system events in the island, one at a time:
-/// Bluetooth devices (with AirPods battery), unlock greeting, Low Power Mode,
-/// and anything other modules post (full charge, etc.).
 @MainActor
 final class ToastModule: IslandModule {
     private static weak var shared: ToastModule?
 
-    /// Post from anywhere; ignored if notifications are turned off.
     static func post(_ toast: Toast) { shared?.enqueue(toast) }
 
-    /// Record something in Recent without showing it in the pill.
     static func log(_ icon: String, _ title: String, _ subtitle: String? = nil, tint: Color = .white) {
         shared?.remember(Toast(icon: icon, tint: tint, title: title, subtitle: subtitle))
     }
 
-    /// Quiet mode: notifications go to Recent silently (manual, or synced with
-    /// macOS Focus through Shortcuts → perch://quiet/on|off).
     static var isQuiet: Bool { UserDefaults.standard.bool(forKey: Prefs.quietMode) }
 
     struct Recent: Identifiable {
@@ -65,7 +52,6 @@ final class ToastModule: IslandModule {
     }
 
     @Published private(set) var current: Toast?
-    /// Last 25 notifications, newest first (this session).
     @Published private(set) var recent: [Recent] = []
     @Published private(set) var lastSeen = Date()
 
@@ -74,7 +60,7 @@ final class ToastModule: IslandModule {
     func clearRecent() { recent.removeAll() }
 
     private func remember(_ toast: Toast) {
-        guard !toast.ephemeral else { return } // quick acks aren't worth keeping
+        guard !toast.ephemeral else { return }
         recent.insert(Recent(icon: toast.icon, title: toast.title, subtitle: toast.subtitle ?? accessoryText(toast), date: Date()), at: 0)
         if recent.count > 25 { recent.removeLast(recent.count - 25) }
     }
@@ -117,16 +103,13 @@ final class ToastModule: IslandModule {
             }
         }
 
-        // Only start Bluetooth watching if permission was already granted: the
-        // permission prompt blocks the app until answered, so it must come from
-        // the user turning the setting on, never from launch.
         if UserDefaults.standard.bool(forKey: Prefs.notifyBluetooth), CBManager.authorization == .allowedAlways {
             bluetooth = BluetoothWatcher()
         }
         NotificationCenter.default.addObserver(forName: .perchEnableBluetooth, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.bluetooth == nil else { return }
-                self.bluetooth = BluetoothWatcher() // asks for permission if needed
+                self.bluetooth = BluetoothWatcher()
             }
         }
     }
@@ -142,16 +125,11 @@ final class ToastModule: IslandModule {
     private func enqueue(_ toast: Toast) {
         guard isEnabled else { return }
         remember(toast)
-        // Quiet mode keeps the pill still; acknowledgements of your own actions still show.
         if Self.isQuiet, !toast.ephemeral { return }
         queue.append(toast)
         if !isCycling { showNext() }
     }
 
-    /// True from the first toast until the queue drains, including the pause
-    /// between toasts (`current` is nil then, so it can't be used to check).
-    /// Without this, a toast arriving in that pause started a second display
-    /// loop and the two loops cut each other's toasts short.
     private var isCycling = false
 
     private func showNext() {
@@ -166,7 +144,7 @@ final class ToastModule: IslandModule {
         Task {
             try? await Task.sleep(for: .seconds(toast.duration))
             current = nil
-            try? await Task.sleep(for: .milliseconds(350)) // let the island settle between toasts
+            try? await Task.sleep(for: .milliseconds(350))
             showNext()
         }
     }
@@ -248,7 +226,6 @@ private struct ToastView: View {
     }
 }
 
-/// Padlock that springs open, for the unlock greeting.
 private struct UnlockGlyph: View {
     @State private var open = false
 
@@ -265,14 +242,13 @@ private struct UnlockGlyph: View {
     }
 }
 
-/// A one-shot burst of small sparks, used for celebrations.
 struct SparkleBurst: View {
     var tint: Color = .yellow
     @State private var start = Date()
 
     var body: some View {
         if Motion.reduced {
-            Color.clear // no particle burst with Reduce Motion
+            Color.clear
         } else {
             burst
         }
@@ -301,9 +277,6 @@ struct SparkleBurst: View {
     }
 }
 
-/// Posts a toast when Bluetooth devices connect or disconnect.
-/// AirPods battery levels come from IOBluetooth properties that exist on
-/// recent macOS but aren't public, so they're read defensively.
 final class BluetoothWatcher: NSObject {
     private var connectNotification: IOBluetoothUserNotification?
     private let startedAt = Date()
@@ -319,9 +292,7 @@ final class BluetoothWatcher: NSObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
             NotificationCenter.default.post(name: .perchBluetoothChanged, object: nil)
         }
-        // Registering reports devices that were already connected; skip those.
         guard Date().timeIntervalSince(startedAt) > 3 else { return }
-        // Battery levels arrive a moment after the connection.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             let toast = Toast(icon: Self.icon(for: device), tint: .blue,
                               title: device.name ?? "Bluetooth device", subtitle: "Connected",

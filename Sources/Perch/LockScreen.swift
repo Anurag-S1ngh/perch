@@ -1,13 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// Island and widgets on the macOS lock screen.
-///
-/// Normal windows can't appear above the lock screen. SkyLight (the private
-/// window-server framework) can create a "space" with an absolute level above
-/// it; windows moved into that space render over the lock screen. Because the
-/// space is above everything, the windows are ordered out whenever the Mac is
-/// unlocked.
 @MainActor
 final class LockScreenController {
     private let media: MediaModule
@@ -53,11 +46,9 @@ final class LockScreenController {
         state.isVisible = false
         islandWindow?.orderFrontRegardless()
         widgetWindow?.orderFrontRegardless()
-        DispatchQueue.main.async { self.state.isVisible = true } // animate in
+        DispatchQueue.main.async { self.state.isVisible = true }
     }
 
-    /// Fade straight out: the regular island takes over with its own
-    /// opening-padlock greeting in the same spot.
     private func unlocked() {
         guard islandWindow?.isVisible == true else { return }
         state.isLocked = false
@@ -75,7 +66,6 @@ final class LockScreenController {
         guard let screen = NSScreen.screens.first else { return }
         let f = screen.frame
         islandWindow?.setFrame(NSRect(x: f.midX - 180, y: f.maxY - 70, width: 360, height: 70), display: true)
-        // Below the system clock, above the password field.
         let widgetSize = CGSize(width: 460, height: 230)
         widgetWindow?.setFrame(NSRect(x: f.midX - widgetSize.width / 2,
                                       y: f.maxY - f.height * 0.40 - widgetSize.height,
@@ -102,7 +92,6 @@ final class LockScreenState: ObservableObject {
     @Published var isVisible = false
 }
 
-/// Wraps the private SkyLight calls. nil if they're missing on this macOS.
 @MainActor
 final class LockScreenSpace {
     static let shared = LockScreenSpace()
@@ -113,7 +102,6 @@ final class LockScreenSpace {
     private typealias ShowSpaces = @convention(c) (Int32, CFArray) -> Int32
     private typealias AddWindows = @convention(c) (Int32, Int32, CFArray, Int32) -> Int32
 
-    /// kSLSSpaceAbsoluteLevelNotificationCenterAtScreenLock: just above the lock screen.
     private static let aboveLockScreenLevel: Int32 = 400
 
     private let connection: Int32
@@ -143,11 +131,8 @@ final class LockScreenSpace {
     }
 }
 
-// MARK: Views
-
 private var lockSpring: Animation { Motion.reduced ? Motion.fade : .spring(response: 0.45, dampingFraction: 0.78) }
 
-/// The island at the top of the lock screen: padlock, plus a waveform while music plays.
 private struct LockIslandView: View {
     @ObservedObject var state: LockScreenState
     @ObservedObject var media: MediaModule
@@ -184,8 +169,6 @@ private struct LockIslandView: View {
     }
 }
 
-/// Widgets under the lock screen clock: Now Playing with controls, and chips
-/// for battery, next meeting and a running focus timer.
 private struct LockWidgetsView: View {
     @ObservedObject var state: LockScreenState
     @ObservedObject var media: MediaModule

@@ -1,16 +1,9 @@
 import AppKit
 import ApplicationServices
 
-/// Decides when the island should get out of the way:
-/// - a full-screen video player, presentation, or browser (e.g. YouTube full screen)
-/// - the screen is being shared or recorded (privacy)
-/// - you snoozed it ("Hide for 1 hour")
-/// It also measures where the frontmost app's menus end, so the idle pill can
-/// shrink instead of covering them (needs Accessibility; otherwise skipped).
 @MainActor
 final class VisibilityWatcher: ObservableObject {
     @Published private(set) var hiddenReason: String?
-    /// Right edge (screen x) of the frontmost app's menu bar menus, if known.
     @Published private(set) var menusMaxX: CGFloat?
 
     private var timer: Timer?
@@ -36,7 +29,6 @@ final class VisibilityWatcher: ObservableObject {
         for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification] {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
-                    // Apps change their menus (windows, modes): re-measure on every switch.
                     self?.menuCache.removeAll()
                     self?.evaluate()
                 }
@@ -99,17 +91,13 @@ final class VisibilityWatcher: ObservableObject {
         }
     }
 
-    /// Reads the frontmost app's menu bar layout via Accessibility (cached per app).
     private func frontmostMenusMaxX() -> CGFloat? {
         guard AXIsProcessTrusted(), let app = NSWorkspace.shared.frontmostApplication,
               app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return nil }
-        // 0 means "couldn't read" (cached so a stuck app isn't retried every tick).
         if let cached = menuCache[app.processIdentifier] { return cached > 0 ? cached : nil }
         menuCache[app.processIdentifier] = 0
 
         let element = AXUIElementCreateApplication(app.processIdentifier)
-        // These calls block the main thread; a hung app would otherwise stall
-        // Perch for the default 6 s on every tick.
         AXUIElementSetMessagingTimeout(element, 0.2)
         var menuBar: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXMenuBarAttribute as CFString, &menuBar) == .success,

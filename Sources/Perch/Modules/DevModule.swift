@@ -30,8 +30,6 @@ struct RepoStatus: Identifiable, Equatable {
     var isValid = true
 }
 
-/// Developer glance: local listening ports, git state of chosen repos and
-/// their latest GitHub Actions run (via the `gh` CLI, if installed).
 @MainActor
 final class DevModule: IslandModule {
     @Published private(set) var ports: [ListeningPort] = []
@@ -42,7 +40,6 @@ final class DevModule: IslandModule {
     private var pollTask: Task<Void, Never>?
     private var lastCIFetch = Date.distantPast
 
-    /// Processes macOS itself keeps listening; not interesting here.
     private static let systemProcesses: Set<String> = [
         "rapportd", "ControlCenter", "ControlCe", "sharingd", "remoted", "identityservicesd",
         "WiFiAgent", "AirPlayXPCHelper", "launchd", "mDNSResponder", "figma_agent",
@@ -76,8 +73,6 @@ final class DevModule: IslandModule {
 
     func refreshNow() { Task { await poll(forceCI: true) } }
 
-    /// One poll at a time: overlapping polls (tab opened / refresh during a
-    /// background poll) both saw the same CI run finish and both announced it.
     private var isPolling = false
 
     private func poll(forceCI: Bool = false) async {
@@ -112,8 +107,6 @@ final class DevModule: IslandModule {
         if updated != repos { repos = updated }
     }
 
-    // MARK: Data sources
-
     private static func scanPorts() async -> [ListeningPort] {
         guard let out = await Shell.run("lsof", ["-nP", "-iTCP", "-sTCP:LISTEN", "-F", "pcn"])?.stdout else { return [] }
         var result: [Int: ListeningPort] = [:]
@@ -145,8 +138,6 @@ final class DevModule: IslandModule {
         let lines = out.stdout.split(separator: "\n", omittingEmptySubsequences: true)
         if let header = lines.first, header.hasPrefix("## ") {
             var info = header.dropFirst(3)
-            // Fresh repo: "## No commits yet on main". Strip the prefix before
-            // splitting on spaces, or the branch comes out as "No".
             let fresh = "No commits yet on "
             if info.hasPrefix(fresh) { info = info.dropFirst(fresh.count) }
             let branchPart = info.split(separator: " ").first.map(String.init) ?? ""
@@ -177,8 +168,6 @@ final class DevModule: IslandModule {
             ports = await Self.scanPorts()
         }
     }
-
-    // MARK: Views
 
     override func compactLeading() -> AnyView { AnyView(DevCompact(module: self, leading: true)) }
     override func compactTrailing() -> AnyView { AnyView(DevCompact(module: self, leading: false)) }
@@ -301,7 +290,6 @@ private struct PortRow: View {
     let port: ListeningPort
     let module: DevModule
     @State private var hovering = false
-    /// First click arms "Stop?"; a second click within 3s actually stops it.
     @State private var confirming = false
 
     var body: some View {

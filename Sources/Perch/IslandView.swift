@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Island outline: flat top flush with the screen edge, small concave
-/// "ears" where it meets the edge, rounded bottom corners.
 struct IslandShape: Shape {
     var topRadius: CGFloat
     var bottomRadius: CGFloat
@@ -29,15 +27,11 @@ struct IslandShape: Shape {
     }
 }
 
-
 struct IslandView: View {
     @ObservedObject var controller: IslandController
 
-    /// Opening: a little overshoot so the island feels like it breathes out.
     static var expandSpring: Animation { Motion.reduced ? Motion.fade : .spring(response: 0.48, dampingFraction: 0.74) }
-    /// Closing and live changes: quicker and settled, no wobble.
     static var collapseSpring: Animation { Motion.reduced ? Motion.fade : .spring(response: 0.36, dampingFraction: 0.9) }
-    /// Tab switches, hover peek, width tweaks.
     static var morphSpring: Animation { Motion.reduced ? Motion.fade : .spring(response: 0.4, dampingFraction: 0.82) }
 
     var body: some View {
@@ -63,8 +57,6 @@ struct IslandView: View {
             .frame(width: size.width + topR * 2, height: size.height)
             .compositingGroup()
             .clipShape(shape)
-            // Shadow on the plain shape only: much cheaper to redraw every
-            // frame than shadowing the whole composited content.
             .background {
                 shape
                     .fill(.black)
@@ -81,7 +73,6 @@ struct IslandView: View {
                 (controller.registry.module("shelf") as? ShelfModule)?.handleDrop(providers) ?? false
             }
             .contextMenu { IslandQuickActions(controller: controller) }
-            // A second live activity rides alongside as a small bubble.
             .overlay(alignment: .topTrailing) {
                 if mode == .live, let second = controller.registry.secondaryModule {
                     SecondaryBubble(module: second, height: size.height) {
@@ -97,17 +88,14 @@ struct IslandView: View {
             Spacer(minLength: 0)
         }
         .frame(width: IslandController.canvas.width, height: IslandController.canvas.height)
-        // Get out of the way during full-screen video, screen sharing or a snooze.
         .opacity(controller.isHidden ? 0 : 1)
         .animation(Motion.fade, value: controller.isHidden)
-        // Inner modifier wins when both change, so mode changes use their own spring.
         .animation(mode == .expanded ? Self.expandSpring : Self.collapseSpring, value: mode)
         .animation(Self.morphSpring, value: size)
         .animation(.easeOut(duration: 0.15), value: controller.isDropTargeted)
         .environment(\.colorScheme, .dark)
     }
 
-    /// Island size, grown slightly while the pointer hovers the collapsed pill.
     private func displaySize(for mode: IslandController.Mode) -> CGSize {
         var size = controller.size(for: mode)
         if controller.isPeeking, mode != .expanded, !Motion.reduced {
@@ -140,8 +128,6 @@ struct IslandView: View {
             VStack(spacing: 0) {
                 ExpandedHeader(controller: controller)
                     .frame(height: IslandController.headerHeight)
-                // ZStack, not VStack: old and new tab overlap while they
-                // cross-fade instead of stacking and making the layout jump.
                 ZStack(alignment: .top) {
                     if let module = controller.selectedModule {
                         module.expanded()
@@ -152,15 +138,12 @@ struct IslandView: View {
                 }
             }
             .padding(.horizontal, 22)
-            // Laid out at full size and revealed by the growing shape,
-            // so text never reflows mid-animation.
             .frame(width: size.width, height: size.height, alignment: .top)
             .transition(.islandContent)
         }
     }
 }
 
-/// Second live activity, shown as a small island beside the main pill.
 private struct SecondaryBubble: View {
     @ObservedObject var module: IslandModule
     let height: CGFloat
@@ -179,7 +162,6 @@ private struct SecondaryBubble: View {
     }
 }
 
-/// Right-click menu on the pill.
 private struct IslandQuickActions: View {
     @ObservedObject var controller: IslandController
 
@@ -214,9 +196,8 @@ private struct IslandQuickActions: View {
     }
 }
 
-/// Blur + fade + slight scale from the top edge.
 private struct BlurFade: ViewModifier {
-    let amount: Double // 0 = shown, 1 = hidden
+    let amount: Double
     var scale: Double = 0.05
 
     func body(content: Content) -> some View {
@@ -227,15 +208,12 @@ private struct BlurFade: ViewModifier {
     }
 }
 
-/// Honours System Settings › Accessibility › Display › Reduce motion.
 enum Motion {
     static var reduced: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     static let fade = Animation.easeInOut(duration: 0.2)
 }
 
 extension AnyTransition {
-    /// Content appears just after the shape starts growing and leaves
-    /// quickly as it shrinks, so it never looks squeezed.
     static var islandContent: AnyTransition {
         if Motion.reduced { return .opacity.animation(Motion.fade) }
         return .asymmetric(
@@ -257,7 +235,6 @@ extension AnyTransition {
     }
 }
 
-/// Tab strip across the top of the expanded island.
 private struct ExpandedHeader: View {
     @ObservedObject var controller: IslandController
     @Namespace private var selection
@@ -274,7 +251,6 @@ private struct ExpandedHeader: View {
                         .frame(width: 30, height: 22)
                         .foregroundStyle(selected ? .white : .white.opacity(0.42))
                         .background {
-                            // One highlight that slides between tabs.
                             if selected {
                                 Capsule()
                                     .fill(.white.opacity(0.14))
@@ -288,7 +264,6 @@ private struct ExpandedHeader: View {
                             }
                         }
                         .contentShape(Rectangle())
-                        // Number hint while the island has keyboard focus.
                         .overlay(alignment: .bottomTrailing) {
                             if controller.keyboardMode, index < 9 {
                                 Text("\(index + 1)")
@@ -316,7 +291,6 @@ private struct ExpandedHeader: View {
     }
 }
 
-/// 🔔 with an unseen count; lists recent island notifications.
 private struct RecentMenu: View {
     @ObservedObject var toasts: ToastModule
 
@@ -363,10 +337,6 @@ private struct RecentMenu: View {
     }
 }
 
-
-// MARK: Shared bits
-
-/// Small pill-style icon button used across modules.
 struct IslandButton: View {
     let icon: String
     var size: CGFloat = 14
@@ -389,7 +359,6 @@ struct IslandButton: View {
     }
 }
 
-/// Copy button that confirms with a green checkmark for a moment.
 struct CopyButton: View {
     var size: CGFloat = 10
     var label: String? = nil
@@ -422,7 +391,6 @@ struct CopyButton: View {
 }
 
 extension TimeInterval {
-    /// 1:05 or 1:02:03
     var clock: String {
         let s = Int(self.rounded(.down))
         if s >= 3600 { return String(format: "%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60) }

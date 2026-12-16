@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Pomodoro-style focus timer. Live while running or paused.
 @MainActor
 final class FocusModule: IslandModule {
     enum Phase { case focus, rest }
@@ -8,7 +7,6 @@ final class FocusModule: IslandModule {
     @Published private(set) var phase: Phase = .focus
     @Published private(set) var endDate: Date?
     @Published private(set) var pausedRemaining: TimeInterval?
-    /// Focus sessions completed today (persisted; resets at midnight).
     var sessions: Int {
         let d = UserDefaults.standard
         guard let day = d.object(forKey: Self.sessionsDayKey) as? Date,
@@ -21,7 +19,7 @@ final class FocusModule: IslandModule {
 
     private func recordSession() {
         let d = UserDefaults.standard
-        d.set(sessions + 1, forKey: Self.sessionsKey) // `sessions` is 0 on a new day
+        d.set(sessions + 1, forKey: Self.sessionsKey)
         d.set(Date(), forKey: Self.sessionsDayKey)
         objectWillChange.send()
     }
@@ -76,7 +74,6 @@ final class FocusModule: IslandModule {
         if phase == .focus, !isRunning { pausedRemaining = nil }
     }
 
-    /// Length of the current phase (focus or break), e.g. from dragging the ring.
     func setCurrentLength(minutes: Int) {
         let clamped = min(120, max(1, minutes))
         UserDefaults.standard.set(clamped, forKey: phase == .focus ? Prefs.focusMinutes : Prefs.restMinutes)
@@ -200,7 +197,6 @@ private struct FocusExpanded: View {
             }
             .frame(width: 96, height: 96)
             .contentShape(Circle())
-            // Drag up/down on the ring to set the length (when stopped).
             .gesture(
                 DragGesture(minimumDistance: 3)
                     .onChanged { value in

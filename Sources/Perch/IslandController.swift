@@ -6,7 +6,6 @@ import Combine
 final class IslandController: ObservableObject {
     enum Mode: Equatable { case idle, live, expanded }
 
-    /// Fixed transparent canvas the island animates inside of.
     static let canvas = CGSize(width: 640, height: 360)
     static let expandedWidth: CGFloat = 520
     static let headerHeight: CGFloat = 34
@@ -16,16 +15,11 @@ final class IslandController: ObservableObject {
     let visibility = VisibilityWatcher()
     @Published private(set) var isExpanded = false
 
-    /// Out of the way (full-screen video, screen sharing, snoozed). The shortcuts
-    /// still open it; hover doesn't.
     var isHidden: Bool { visibility.hiddenReason != nil && !isExpanded }
     @Published private(set) var selectedTab = UserDefaults.standard.string(forKey: "island.lastTab") ?? "home"
-    /// Keeps the island open while the mouse is away (e.g. typing in AI).
     @Published var holdOpen = false
     @Published var isDropTargeted = false
-    /// Pointer is over the collapsed pill: it grows a touch before opening.
     @Published private(set) var isPeeking = false
-    /// Set when the AI tab should grab keyboard focus as it appears.
     var wantsAIFocus = false
 
     private var panel: IslandPanel!
@@ -56,7 +50,6 @@ final class IslandController: ObservableObject {
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
 
-        // Re-render when Reduce Motion is toggled.
         NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.objectWillChange.send() }
@@ -71,8 +64,6 @@ final class IslandController: ObservableObject {
             .store(in: &cancellables)
     }
 
-    // MARK: Geometry
-
     var mode: Mode {
         if isExpanded { return .expanded }
         return registry.activeModule != nil ? .live : .idle
@@ -86,8 +77,6 @@ final class IslandController: ObservableObject {
 
     var pillWidth: CGFloat { CGFloat(UserDefaults.standard.double(forKey: Prefs.pillWidth)) }
 
-    /// The idle pill shrinks (down to 40pt) when the frontmost app's menus
-    /// reach the middle of the menu bar, instead of covering them.
     var idleWidth: CGFloat {
         guard let menusEnd = visibility.menusMaxX, let screen = targetScreen else { return pillWidth }
         let room = (screen.frame.midX - (screen.frame.minX + menusEnd) - 12) * 2 - Self.topRadius(for: .idle) * 2
@@ -99,7 +88,6 @@ final class IslandController: ObservableObject {
         return tabs.first { $0.id == selectedTab } ?? tabs.first
     }
 
-    /// Size of the island body for a mode (excluding the top "ears").
     func size(for mode: Mode) -> CGSize {
         switch mode {
         case .idle: return CGSize(width: idleWidth, height: barHeight)
@@ -116,26 +104,21 @@ final class IslandController: ObservableObject {
 
     static func topRadius(for mode: Mode) -> CGFloat { mode == .expanded ? 12 : 6 }
 
-    /// Side bubble for a second live activity.
     static let bubbleGap: CGFloat = 6
     static func bubbleWidth(height: CGFloat) -> CGFloat { height + 14 }
 
-    /// Primary display (the one with the menu bar).
     private var targetScreen: NSScreen? { NSScreen.screens.first }
 
     private func hitRect(for mode: Mode) -> NSRect {
         guard let frame = targetScreen?.frame else { return .zero }
         let s = size(for: mode)
         var w = s.width + Self.topRadius(for: mode) * 2 + 16
-        // Include the side bubble (kept symmetric so the zone stays centred).
         if mode == .live, registry.secondaryModule != nil {
             w += 2 * (Self.bubbleGap + Self.bubbleWidth(height: s.height))
         }
         let h = s.height + 8
         return NSRect(x: frame.midX - w / 2, y: frame.maxY - h, width: w, height: h + 1)
     }
-
-    // MARK: Window
 
     func show() {
         panel = IslandPanel(contentRect: NSRect(origin: .zero, size: Self.canvas))
@@ -153,14 +136,11 @@ final class IslandController: ObservableObject {
         if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown], handler: { [weak self] _ in
             MainActor.assumeIsolated { self?.dragBaseline = NSPasteboard(name: .drag).changeCount }
         }) { monitors.append(m) }
-        // Clicks inside Perch's own windows too: otherwise, after any drag, a plain
-        // click in the island looks like an incoming drag and jumps to the Shelf.
         if let m = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown], handler: { [weak self] event in
             MainActor.assumeIsolated { self?.dragBaseline = NSPasteboard(name: .drag).changeCount }
             return event
         }) { monitors.append(m) }
 
-        // Keyboard control while the island has focus (Esc, arrows, 1–9, Space).
         if let m = NSEvent.addLocalMonitorForEvents(matching: [.keyDown], handler: { [weak self] event in
             guard let self, event.window === self.panel else { return event }
             let key = KeyPress(code: event.keyCode, characters: event.charactersIgnoringModifiers,
@@ -169,9 +149,6 @@ final class IslandController: ObservableObject {
             return handled ? nil : event
         }) { monitors.append(m) }
 
-        // Menus opened from the island (e.g. AI history) take key focus while open,
-        // and macOS may hand it to another Perch window when they close. Neither
-        // means you've left the island, so remember and restore.
         NotificationCenter.default.publisher(for: NSMenu.didBeginTrackingNotification)
             .sink { [weak self] _ in self?.menuOpen = true }
             .store(in: &cancellables)
@@ -186,14 +163,10 @@ final class IslandController: ObservableObject {
             }
             .store(in: &cancellables)
 
-        // Perch becoming active (a Perch window opened) → keep watching the pointer.
         NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
             .sink { [weak self] _ in self?.startPolling() }
             .store(in: &cancellables)
 
-        // Activating Perch (⌥Space / ⌥⇧Space) makes macOS hand focus to Perch's
-        // last-used window, e.g. Settings or Welcome, just after the island took it.
-        // While the island is open for typing, take it back.
         NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
             .sink { [weak self] _ in
                 guard let self, self.isExpanded, self.holdOpen || self.keyboardMode, self.panel.allowsKey else { return }
@@ -203,11 +176,9 @@ final class IslandController: ObservableObject {
 
         NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification, object: panel)
             .sink { [weak self] _ in
-                // Check once things settle.
                 DispatchQueue.main.async {
                     guard let self else { return }
                     if self.menuOpen || Date().timeIntervalSince(self.menuClosedAt) < 0.5 { return }
-                    // Focus was just taken by app activation (see above), not by you.
                     if Date().timeIntervalSince(self.activatedAt) < 0.6, NSApp.isActive {
                         self.panel.makeKeyAndOrderFront(nil)
                         return
@@ -217,7 +188,7 @@ final class IslandController: ObservableObject {
                         self.holdOpen = false
                         self.keyboardMode = false
                     }
-                    self.startPolling() // re-evaluate: collapse if the mouse is away
+                    self.startPolling()
                 }
             }
             .store(in: &cancellables)
@@ -230,8 +201,6 @@ final class IslandController: ObservableObject {
                               width: c.width, height: c.height), display: true)
     }
 
-    // MARK: Tabs / expansion
-
     func selectTab(_ id: String) {
         guard selectedTab != id else { return }
         selectedTab = id
@@ -242,7 +211,6 @@ final class IslandController: ObservableObject {
     func setExpanded(_ expanded: Bool, autoSelectTab: Bool = true) {
         guard expanded != isExpanded else { return }
         if expanded {
-            // Open on whatever is live; otherwise the last tab you used.
             if autoSelectTab, let active = registry.activeModule {
                 selectTab(active.hasTab ? active.id : "home")
             }
@@ -254,7 +222,6 @@ final class IslandController: ObservableObject {
         updateVisibility()
     }
 
-    /// Deliberate close (swipe up, Esc): stays closed until the pointer leaves.
     func collapse() {
         holdOpen = false
         keyboardMode = false
@@ -264,18 +231,10 @@ final class IslandController: ObservableObject {
 
     private var suppressHoverUntilExit = false
 
-    // MARK: Keyboard
-
-    /// Opened from the keyboard shortcut: the island takes keyboard focus on every tab.
     @Published private(set) var keyboardMode = false
 
-    /// Opened with the mouse (hover or click): take keyboard focus so arrows,
-    /// 1–7, Space and Esc work, without holding the island open. Focus goes
-    /// back to your app as soon as the island closes.
     func takeKeyboardFocusFromMouse(deliberate: Bool = false) {
         guard isExpanded, UserDefaults.standard.bool(forKey: Prefs.hoverKeyboard) else { return }
-        // A hover while you're typing elsewhere must not steal your keystrokes
-        // (Space would toggle music, digits would switch tabs). A click is deliberate.
         if !deliberate {
             let sinceLastKey = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
             guard sinceLastKey > 1.0 else { return }
@@ -291,7 +250,6 @@ final class IslandController: ObservableObject {
         panel.makeKeyAndOrderFront(nil)
     }
 
-    /// Global shortcut (⌥⇧Space): open the island with keyboard control, or close it.
     func toggleKeyboard() {
         if isExpanded, keyboardMode {
             collapse()
@@ -305,24 +263,20 @@ final class IslandController: ObservableObject {
         objectWillChange.send()
     }
 
-    /// The parts of a key event the island cares about (plain values, safe to pass around).
     struct KeyPress: Sendable {
         let code: UInt16
         let characters: String?
         let modifiers: NSEvent.ModifierFlags
     }
 
-    /// Returns true if the key was handled (and should be swallowed).
     private func handleKey(_ event: KeyPress) -> Bool {
-        if event.code == 53 { // Esc
+        if event.code == 53 {
             collapse()
             return true
         }
         guard isExpanded, event.modifiers.intersection([.command, .control, .option]).isEmpty else { return false }
         let isArrow = event.code == 123 || event.code == 124
 
-        // In the Ask AI text field: keys are text, except ← → when the field is
-        // empty (nothing to move the cursor through), which switch tabs.
         if let field = panel.firstResponder as? NSTextView {
             guard isArrow, field.string.isEmpty else { return false }
         }
@@ -333,18 +287,16 @@ final class IslandController: ObservableObject {
         func go(to newIndex: Int, wrap: Bool) {
             let target = wrap ? (newIndex % tabs.count + tabs.count) % tabs.count : newIndex
             guard tabs.indices.contains(target) else { return }
-            // Steering with the keyboard: keep keyboard focus on every tab.
             keyboardMode = true
             if tabs[target].id == "ai" { wantsAIFocus = true }
             withAnimation(IslandView.morphSpring) { selectTab(tabs[target].id) }
-            panel.makeKey() // stay focused if leaving the AI text field
+            panel.makeKey()
         }
 
         switch event.code {
-        case 123: go(to: index - 1, wrap: true); return true   // ← (Home wraps to the last tab)
-        case 124: go(to: index + 1, wrap: true); return true   // → (last tab wraps to Home)
-        case 49:                                    // Space
-            // On the Shelf: Quick Look the hovered file. Elsewhere: play/pause.
+        case 123: go(to: index - 1, wrap: true); return true
+        case 124: go(to: index + 1, wrap: true); return true
+        case 49:
             if selectedModule?.id == "shelf", let shelf = registry.module("shelf") as? ShelfModule,
                shelf.quickLookHovered() {
                 return true
@@ -363,14 +315,12 @@ final class IslandController: ObservableObject {
         }
     }
 
-    /// Global shortcut: open the island on the AI tab with the cursor in the prompt.
     func toggleAI() {
         guard registry.module("ai")?.isEnabled == true else { return }
         if isExpanded, selectedTab == "ai", panel.isKeyWindow {
             collapse()
             return
         }
-        // Grab the other app's selected text before Perch takes focus.
         (registry.module("ai") as? AIModule)?.captureSelection()
         selectTab("ai")
         setExpanded(true, autoSelectTab: false)
@@ -379,8 +329,6 @@ final class IslandController: ObservableObject {
         objectWillChange.send()
     }
 
-    /// Keyboard input only reaches the active app, so typing in the island
-    /// briefly activates Perch. Focus goes back to the previous app on close.
     func activateForTyping() {
         guard isExpanded, selectedModule?.id == "ai" || keyboardMode else { return }
         if !NSApp.isActive {
@@ -413,18 +361,13 @@ final class IslandController: ObservableObject {
         }
     }
 
-    // MARK: Swipe gestures
-
-    /// Brief sideways nudge of the island content as swipe feedback.
     @Published private(set) var swipeNudge: CGFloat = 0
     private var swipeTravel = CGSize.zero
     private var swipeFired = false
 
-    /// Two-finger trackpad swipes over the island:
-    /// down opens, up closes, left/right skips tracks (music) or switches tabs.
     func handleScroll(_ event: NSEvent) {
         guard UserDefaults.standard.bool(forKey: Prefs.swipeGestures),
-              event.hasPreciseScrollingDeltas,     // trackpad / Magic Mouse only
+              event.hasPreciseScrollingDeltas,
               event.momentumPhase.isEmpty else { return }
 
         if event.phase.contains(.began) || event.phase.contains(.mayBegin) {
@@ -433,7 +376,6 @@ final class IslandController: ObservableObject {
         }
         guard !swipeFired else { return }
 
-        // Normalise to finger movement: +x = fingers moved right, +y = fingers moved down.
         let inverted = event.isDirectionInvertedFromDevice
         swipeTravel.width += inverted ? event.scrollingDeltaX : -event.scrollingDeltaX
         swipeTravel.height += inverted ? event.scrollingDeltaY : -event.scrollingDeltaY
@@ -464,7 +406,6 @@ final class IslandController: ObservableObject {
         } else if isExpanded {
             let tabs = registry.tabModules
             guard let index = tabs.firstIndex(where: { $0.id == selectedModule?.id }) else { return }
-            // Wraps around, like the arrow keys.
             let next = ((fingersRight ? index - 1 : index + 1) % tabs.count + tabs.count) % tabs.count
             withAnimation(IslandView.morphSpring) { selectTab(tabs[next].id) }
         } else {
@@ -478,17 +419,11 @@ final class IslandController: ObservableObject {
         }
     }
 
-    // MARK: Mouse tracking
-
     private var isDragging: Bool {
         NSEvent.pressedMouseButtons & 1 != 0 && NSPasteboard(name: .drag).changeCount != dragBaseline
     }
 
-    /// Global mouse events tell us when the pointer approaches the island.
-    /// While it's inside (or the island is open) we poll at 30 Hz, because
-    /// the panel then receives the events instead of the global monitor.
     private func evaluateMouse() {
-        // While hidden (full-screen video, sharing, snoozed) the pill ignores the pointer.
         let inside = !isHidden && hitRect(for: mode).contains(NSEvent.mouseLocation)
         panel.ignoresMouseEvents = !inside
         let now = Date()
@@ -500,7 +435,6 @@ final class IslandController: ObservableObject {
             exitedAt = nil
             if enteredAt == nil { enteredAt = now }
             if isDragging, registry.module("shelf")?.isEnabled == true {
-                // Something is being dragged in: jump straight to the shelf.
                 selectTab("shelf")
                 setExpanded(true, autoSelectTab: false)
             } else if !isExpanded, !mouseDown, !suppressHoverUntilExit {
@@ -522,11 +456,6 @@ final class IslandController: ObservableObject {
             }
         }
 
-        // Keep tracking whenever the island is open: while Perch is the active app
-        // (after ⌥Space), the global mouse monitor goes quiet, and without this the
-        // panel wouldn't become clickable when the cursor moves onto it.
-        // Also while Perch is the active app (Settings/Welcome open): the global
-        // monitor only sees other apps' events, so hover would go unnoticed.
         if inside || isExpanded || NSApp.isActive { startPolling() } else { stopPolling() }
     }
 

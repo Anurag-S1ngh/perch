@@ -66,8 +66,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        // Seed with whatever is frontmost now, so the first link after launch
-        // can also hand focus back.
         if let front = NSWorkspace.shared.frontmostApplication,
            front.processIdentifier != ProcessInfo.processInfo.processIdentifier {
             lastOtherApp = front
@@ -87,7 +85,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.welcome.show() }
         }
 
-        // Links that arrived while launching.
         if !pendingURLs.isEmpty {
             let urls = pendingURLs
             pendingURLs.removeAll()
@@ -107,7 +104,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.button?.action = #selector(statusItemClicked)
         statusItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
 
-        // Created after Perch's icon so it lands just to its left.
         hider = MenuBarHider(toggleItem: statusItem)
 
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -150,7 +146,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return menu
     }
 
-    /// Left-click toggles hidden icons; right-click (or ⌃/⌥-click) opens the menu.
     @objc private func statusItemClicked() {
         let event = NSApp.currentEvent
         let wantsMenu = event?.type == .rightMouseUp
@@ -160,19 +155,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if wantsMenu {
             statusItem.menu = makeMenu()
             statusItem.button?.performClick(nil)
-            statusItem.menu = nil // so the next left-click toggles again
+            statusItem.menu = nil
         } else {
             hider.toggle()
         }
     }
 
     @objc private func toggleIcons() { hider.toggle() }
-    /// perch:// links, e.g. from Shortcuts automations tied to macOS Focus:
-    ///   perch://quiet/on · perch://quiet/off · perch://quiet/toggle
-    ///   perch://hide?minutes=60 · perch://show
     func application(_ application: NSApplication, open urls: [URL]) {
-        // A link that launches Perch can arrive before applicationDidFinishLaunching
-        // has built the controller and windows; queue it until then.
         guard controller != nil else {
             pendingURLs.append(contentsOf: urls)
             return
@@ -199,13 +189,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 NSLog("Perch: unknown link \(url)")
             }
         }
-        // Opening a link activates Perch; give focus straight back (e.g. a Focus
-        // automation shouldn't pull you out of what you're doing).
         let ownWindowOpen = NSApp.windows.contains { $0.isVisible && $0.canBecomeMain }
         if !ownWindowOpen { lastOtherApp?.activate() }
     }
 
-    /// Most recent app other than Perch to be frontmost.
     private var lastOtherApp: NSRunningApplication?
 
     @objc private func toggleQuiet() { UserDefaults.standard.set(!ToastModule.isQuiet, forKey: Prefs.quietMode) }

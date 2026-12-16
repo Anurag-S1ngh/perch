@@ -5,11 +5,9 @@ struct ChatMessage: Identifiable, Equatable, Codable {
     var id = UUID()
     let role: Role
     var text: String
-    /// Attached clipboard / selected text, sent along with the question.
     var context: String? = nil
     var contextLabel: String? = nil
 
-    /// What the model sees: the question plus any attached context.
     var apiText: String {
         guard let context else { return text }
         return "\(text)\n\n<\(contextLabel ?? "context")>\n\(context)\n</\(contextLabel ?? "context")>"
@@ -27,7 +25,6 @@ struct Conversation: Identifiable, Codable, Equatable {
     }
 }
 
-/// Text attached to the next question.
 struct AIAttachment: Equatable {
     enum Kind: String { case clipboard, selection }
     let kind: Kind
@@ -101,8 +98,6 @@ enum AIProvider: String, CaseIterable, Identifiable {
     var selectedModelName: String { models.first { $0.id == selectedModel }?.name ?? selectedModel }
 }
 
-/// Quick AI prompt. Streams from OpenCode Go (OpenAI-compatible chat
-/// completions) or the Anthropic Messages API. Keys live in SecretStore.
 @MainActor
 final class AIModule: IslandModule {
     private static let systemPrompt = "You are a quick assistant living in a small popover at the top of a Mac screen. Be brief and direct. Use short Markdown (bold, inline code, short lists) only when it helps, and put any code in fenced code blocks. If the user attaches <clipboard> or <selection> text, it's what they're asking about."
@@ -111,17 +106,14 @@ final class AIModule: IslandModule {
     @Published var input = ""
     @Published private(set) var messages: [ChatMessage] = []
     @Published var attachment: AIAttachment?
-    /// Past conversations, newest first (current one included once it has an answer).
     @Published private(set) var history: [Conversation] = []
     private var conversationID = UUID()
     @Published private(set) var isStreaming = false
     @Published private(set) var isReasoning = false
     @Published private(set) var error: String?
-    /// Providers that have a key saved.
     @Published private(set) var providersWithKey: Set<AIProvider> = []
 
     private var task: Task<Void, Never>?
-    /// One ID per conversation; OpenCode Go uses it for routing and prompt caching.
     private var sessionID = UUID().uuidString
 
     init() { super.init(id: "ai", name: "Ask AI", icon: "sparkles", basePriority: 70) }
@@ -163,8 +155,6 @@ final class AIModule: IslandModule {
         task = Task {
             let request = makeRequest(provider: provider, apiKey: key)
             await stream(request, provider: provider)
-            // Switched to another chat while this answer was running (newChat/open
-            // already cleaned up and saved): don't touch the chat now on screen.
             guard conversationID == startedIn else { return }
             isStreaming = false
             isReasoning = false
@@ -179,14 +169,10 @@ final class AIModule: IslandModule {
 
     func stop() { task?.cancel() }
 
-    /// Starts a fresh conversation; the previous one stays in history.
-    /// An answer that never produced text (stopped while thinking) must not be
-    /// kept: it shows as a stuck "…" and Anthropic rejects empty assistant turns.
     private func dropEmptyTrailingAnswer() {
         if messages.last?.role == .assistant, messages.last?.text.isEmpty == true { messages.removeLast() }
     }
 
-    /// Stops a running answer and resets the streaming state right away.
     private func stopForSwitch() {
         stop()
         isStreaming = false
@@ -224,17 +210,12 @@ final class AIModule: IslandModule {
         NSPasteboard.general.setString(answer, forType: .string)
     }
 
-    // MARK: Attachments
-
-    /// Attach the clipboard's text to the next question.
     func attachClipboard() {
         guard let text = NSPasteboard.general.string(forType: .string)?
             .trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
         attachment = AIAttachment(kind: .clipboard, text: String(text.prefix(20_000)))
     }
 
-    /// Text selected in the frontmost app, read through Accessibility.
-    /// Must be called before Perch activates (the selection belongs to the other app).
     func captureSelection() {
         guard AXIsProcessTrusted(),
               let app = NSWorkspace.shared.frontmostApplication,
@@ -249,8 +230,6 @@ final class AIModule: IslandModule {
               !text.isEmpty else { return }
         attachment = AIAttachment(kind: .selection, text: String(text.prefix(20_000)))
     }
-
-    // MARK: History
 
     private static var historyURL: URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -279,8 +258,6 @@ final class AIModule: IslandModule {
         }
     }
 
-    // MARK: Requests
-
     private func makeRequest(provider: AIProvider, apiKey: String) -> URLRequest {
         let history = messages.dropLast().map { ["role": $0.role.rawValue, "content": $0.apiText] }
         var request: URLRequest
@@ -293,10 +270,10 @@ final class AIModule: IslandModule {
             request.setValue(sessionID, forHTTPHeaderField: "x-opencode-session")
             body = [
                 "model": provider.selectedModel,
-                "max_tokens": 4096, // reasoning models spend part of this thinking
+                "max_tokens": 4096,
                 "stream": true,
                 "messages": [["role": "system", "content": Self.systemPrompt]] + history,
-                "reasoning_effort": "low", // quick answers: keep thinking short
+                "reasoning_effort": "low",
             ]
         case .anthropic:
             request = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
@@ -319,7 +296,6 @@ final class AIModule: IslandModule {
         return request
     }
 
-    /// Reads a Server-Sent Events stream and appends text deltas.
     private func stream(_ request: URLRequest, provider: AIProvider) async {
         do {
             let (bytes, response) = try await URLSession.shared.bytes(for: request)
@@ -593,7 +569,6 @@ private struct MessageRow: View {
 
     enum Segment { case text(String), code(language: String, code: String) }
 
-    /// Splits text on ``` fences. An unclosed fence (still streaming) is code.
     static func segments(of text: String) -> [Segment] {
         var result: [Segment] = []
         let parts = text.components(separatedBy: "```")

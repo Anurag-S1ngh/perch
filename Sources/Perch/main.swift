@@ -1,7 +1,5 @@
 import AppKit
 
-// `Perch --store-key opencode-go|anthropic` reads a key from stdin and saves it
-// to Perch's private secrets file (see SecretStore).
 let args = CommandLine.arguments
 if let i = args.firstIndex(of: "--store-key"), i + 1 < args.count {
     guard let provider = AIProvider(rawValue: args[i + 1]) else {
@@ -22,6 +20,6 @@ MainActor.assumeIsolated {
     let app = NSApplication.shared
     let delegate = AppDelegate()
     app.delegate = delegate
-    app.setActivationPolicy(.accessory) // menu-bar app, no Dock icon
+    app.setActivationPolicy(.accessory)
     app.run()
 }

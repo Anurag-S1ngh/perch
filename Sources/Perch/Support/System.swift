@@ -2,10 +2,6 @@ import Foundation
 import Security
 import Carbon.HIToolbox
 
-// MARK: Shell
-
-/// Runs command-line tools off the main thread. GUI apps get a minimal
-/// PATH, so tools are resolved from the usual install locations.
 enum Shell {
     static let searchPaths = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"]
 
@@ -26,7 +22,7 @@ enum Shell {
                 var env = ProcessInfo.processInfo.environment
                 env["PATH"] = searchPaths.joined(separator: ":")
                 env["GH_NO_UPDATE_NOTIFIER"] = "1"
-                env["GIT_OPTIONAL_LOCKS"] = "0" // never fight the user's own git commands
+                env["GIT_OPTIONAL_LOCKS"] = "0"
                 process.environment = env
                 let pipe = Pipe()
                 process.standardOutput = pipe
@@ -47,15 +43,12 @@ enum Shell {
     }
 }
 
-// MARK: AppleScript
-
 struct ScriptResult {
     var string: String?
     var data: Data?
     var errorCode: Int?
 }
 
-/// NSAppleScript isn't thread-safe; everything runs on one serial queue.
 enum AppleScriptRunner {
     private static let queue = DispatchQueue(label: "local.perch.applescript")
 
@@ -74,13 +67,6 @@ enum AppleScriptRunner {
     }
 }
 
-// MARK: Secrets
-
-/// API keys, stored in a private file (~/Library/Application Support/Perch/
-/// secrets.json, readable only by your user), like CLI tools such as OpenCode do.
-///
-/// Not the Keychain: without an Apple Team ID, macOS ties Keychain items to
-/// each exact build, so every rebuild would ask for your login password.
 enum SecretStore {
     private static var url: URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -115,9 +101,6 @@ enum SecretStore {
     }
 }
 
-// MARK: Global hotkey
-
-/// System-wide shortcut via Carbon (no Accessibility permission needed).
 final class HotKey {
     nonisolated(unsafe) private static var handlers: [UInt32: () -> Void] = [:]
     nonisolated(unsafe) private static var handlerInstalled = false
@@ -125,7 +108,7 @@ final class HotKey {
 
     init?(keyCode: Int, modifiers: Int, id: UInt32, handler: @escaping () -> Void) {
         Self.installHandlerIfNeeded()
-        let hotKeyID = EventHotKeyID(signature: OSType(0x5052_4348), id: id) // 'PRCH'
+        let hotKeyID = EventHotKeyID(signature: OSType(0x5052_4348), id: id)
         let status = RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers), hotKeyID,
                                          GetApplicationEventTarget(), 0, &ref)
         guard status == noErr else { return nil }

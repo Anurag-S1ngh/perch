@@ -1,12 +1,5 @@
 import SwiftUI
 
-/// Now Playing for Spotify and Apple Music.
-///
-/// Track changes come from the distributed notifications both apps post
-/// (no permission needed). Position, artwork and the controls use
-/// AppleScript, which asks for Automation permission once per app.
-/// Apple's private MediaRemote framework is blocked for third-party apps
-/// on macOS 15.4+, so browser audio isn't covered.
 @MainActor
 final class MediaModule: IslandModule {
     enum Player: String {
@@ -27,7 +20,6 @@ final class MediaModule: IslandModule {
     @Published private(set) var artwork: NSImage? {
         didSet { tint = artwork.map(Self.vividColor(of:)) ?? .pink }
     }
-    /// Colour picked from the artwork, used for the waveform and HUD tint.
     @Published private(set) var tint: Color = .pink
     @Published private(set) var permissionDenied = false
 
@@ -37,10 +29,8 @@ final class MediaModule: IslandModule {
 
     override var expandedHeight: CGFloat { player == nil ? 104 : 136 }
     override var isLive: Bool { isFlashing || isPlaying }
-    /// Wider while announcing a new song, so the title fits.
     override var compactWidth: CGFloat? { isFlashing ? 380 : nil }
 
-    /// Average colour of the artwork, lifted so it reads on black.
     static func vividColor(of image: NSImage) -> Color {
         guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return .pink }
         var pixel = [UInt8](repeating: 0, count: 4)
@@ -53,7 +43,7 @@ final class MediaModule: IslandModule {
                               blue: CGFloat(pixel[2]) / 255, alpha: 1)
         var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         average.usingColorSpace(.deviceRGB)?.getHue(&h, saturation: &s, brightness: &b, alpha: &a)
-        if s < 0.12 { return Color(white: 0.92) } // greyscale art: stay neutral
+        if s < 0.12 { return Color(white: 0.92) }
         return Color(hue: h, saturation: min(1, max(0.45, s * 1.3)), brightness: max(0.85, b))
     }
 
@@ -69,7 +59,6 @@ final class MediaModule: IslandModule {
         }
         if Player.spotify.isRunning { refresh(.spotify) } else if Player.music.isRunning { refresh(.music) }
 
-        // A crashed or force-quit player never posts "Stopped": clear on quit.
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] note in
             let bundleID = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
             MainActor.assumeIsolated {
@@ -88,22 +77,18 @@ final class MediaModule: IslandModule {
         return min(duration, position + date.timeIntervalSince(positionDate))
     }
 
-    // MARK: Updates
-
     private func handle(_ info: [AnyHashable: Any], from source: Player) {
         let state = info["Player State"] as? String
         if state == "Stopped" {
             if player == source { clear() }
             return
         }
-        // Don't let a paused app steal the module from a playing one.
         if player != nil, player != source, isPlaying, state != "Playing" { return }
 
         let previousTitle = title
         player = source
         isPlaying = state == "Playing"
         if let name = info["Name"] as? String { title = name }
-        // New song while playing: briefly show its title in the pill.
         if isPlaying, !previousTitle.isEmpty, title != previousTitle, !isTabVisible,
            UserDefaults.standard.bool(forKey: Prefs.notifySongChange), !ToastModule.isQuiet {
             flash(for: 3.5)
@@ -128,7 +113,7 @@ final class MediaModule: IslandModule {
 
     private func refresh(_ source: Player) {
         guard source.isRunning else {
-            if player == source { clear() } // it quit without telling us
+            if player == source { clear() }
             return
         }
         let app = source.rawValue
@@ -183,8 +168,6 @@ final class MediaModule: IslandModule {
         }
     }
 
-    // MARK: Controls
-
     func send(_ command: String) {
         guard let player, player.isRunning else { return }
         Task {
@@ -195,20 +178,17 @@ final class MediaModule: IslandModule {
     }
 
     func togglePlayPause() {
-        // Freeze the position under the *current* state first, then flip it;
-        // the other order made the bar jump when pausing/resuming.
         position = currentPosition(at: Date())
         positionDate = Date()
-        isPlaying.toggle() // optimistic; the app's notification confirms
+        isPlaying.toggle()
         send("playpause")
     }
 
     func seek(to seconds: TimeInterval) {
         guard let player, player.isRunning, duration > 0 else { return }
         let target = min(max(0, seconds), duration - 0.5)
-        position = target // update the bar immediately
+        position = target
         positionDate = Date()
-        // AppleScript number literals always use "." regardless of locale.
         let value = String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), target)
         Task {
             _ = await AppleScriptRunner.run(#"tell application "\#(player.rawValue)" to set player position to \#(value)"#)
@@ -223,15 +203,12 @@ final class MediaModule: IslandModule {
         NSWorkspace.shared.openApplication(at: url, configuration: .init())
     }
 
-    // MARK: Views
-
     override func compactLeading() -> AnyView { AnyView(MediaCompactLeading(module: self)) }
     override func compactTrailing() -> AnyView { AnyView(EqualizerBars(isPlaying: isPlaying, tint: tint)) }
     override func expanded() -> AnyView { AnyView(MediaExpanded(module: self)) }
     override func compactBubble() -> AnyView { AnyView(MediaArtwork(module: self, size: 16, radius: 4)) }
 }
 
-/// Artwork; while announcing a new song, also its title and artist.
 private struct MediaCompactLeading: View {
     @ObservedObject var module: MediaModule
 
@@ -281,7 +258,7 @@ struct EqualizerBars: View {
     var tint: Color = .pink
 
     var body: some View {
-        let still = Motion.reduced // static bars with Reduce Motion
+        let still = Motion.reduced
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isPlaying || still)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             HStack(alignment: .center, spacing: 2) {
@@ -298,10 +275,8 @@ struct EqualizerBars: View {
     }
 }
 
-/// Progress bar you can click or drag to jump to a point in the track.
 struct SeekBar: View {
     @ObservedObject var module: MediaModule
-    /// Fraction (0…1) while the user is dragging; nil otherwise.
     @State private var scrub: Double?
     @State private var hovering = false
 
@@ -326,7 +301,7 @@ struct SeekBar: View {
                         }
                     }
                     .frame(height: active ? 6 : 4)
-                    .frame(maxHeight: .infinity) // centre in the taller hit area
+                    .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .gesture(
                         DragGesture(minimumDistance: 0)
@@ -405,7 +380,6 @@ private struct MediaExpanded: View {
     }
 }
 
-/// System volume slider + output device picker (speakers, AirPods, AirPlay…).
 private struct VolumeRow: View {
     let tint: Color
     @State private var volume: Double = 0
@@ -453,7 +427,6 @@ private struct VolumeRow: View {
             .help("Output device")
         }
         .onAppear(perform: refresh)
-        // Keep in sync with volume keys / other apps while visible.
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
             if !editing { refresh() }
         }

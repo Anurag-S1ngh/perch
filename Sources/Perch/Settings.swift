@@ -56,8 +56,6 @@ struct SettingsView: View {
         .frame(width: 500, height: 600)
     }
 
-    // MARK: General
-
     private var generalTab: some View {
         Form {
             Section {
@@ -97,8 +95,6 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
     }
-
-    // MARK: Island
 
     private var islandTab: some View {
         Form {
@@ -142,8 +138,6 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
     }
-
-    // MARK: Notifications & HUDs
 
     private var notificationsTab: some View {
         Form {
@@ -234,8 +228,6 @@ struct SettingsView: View {
         .formStyle(.grouped)
     }
 
-    // MARK: Modules
-
     private var modulesTab: some View {
         Form {
             Section("Tabs & activities") {
@@ -248,7 +240,7 @@ struct SettingsView: View {
                 Picker("Sound when a session ends", selection: $focusSound) {
                     ForEach(FocusModule.endSounds, id: \.self) { Text($0).tag($0) }
                 }
-                .onChange(of: focusSound) { _, sound in FocusModule.playEndSound(sound) } // preview
+                .onChange(of: focusSound) { _, sound in FocusModule.playEndSound(sound) }
             }
 
             Section("Shelf") {
@@ -291,8 +283,6 @@ struct SettingsView: View {
         .formStyle(.grouped)
     }
 
-    // MARK: Ask AI
-
     private var aiTab: some View {
         Form {
             Section {
@@ -303,7 +293,7 @@ struct SettingsView: View {
                 .onChange(of: aiProviderID) { _, _ in apiKeyDraft = "" }
 
                 ModelPicker(provider: provider)
-                    .id(provider.rawValue) // fresh @AppStorage key per provider
+                    .id(provider.rawValue)
 
                 if keysSaved.contains(provider) {
                     HStack {
@@ -372,7 +362,6 @@ struct SettingsView: View {
     }
 }
 
-/// Model choice is stored per provider, so switching providers keeps each pick.
 private struct ModelPicker: View {
     let provider: AIProvider
     @AppStorage private var model: String
@@ -418,13 +407,11 @@ final class SettingsWindowController {
             w.title = "Perch Settings"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
-            // Open on the Space you're in, even over a full-screen app.
             w.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
             window = w
         }
         NSApp.activate()
         if let window {
-            // Size to the content first, then centre on the current screen.
             if let size = window.contentViewController?.view.fittingSize, size.width > 0 {
                 window.setContentSize(size)
             }

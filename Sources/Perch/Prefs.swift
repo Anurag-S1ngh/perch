@@ -15,16 +15,12 @@ enum Prefs {
     static let lockScreenWidgets = "lockScreen.widgets"
     static let onboardingDone = "onboarding.done"
     static let hoverKeyboard = "island.hoverKeyboard"
-    // Hiding (#2)
     static let hideFullscreenMedia = "hide.fullscreenMedia"
     static let hideScreenSharing = "hide.screenSharing"
     static let shrinkForMenus = "hide.shrinkForMenus"
     static let snoozedUntil = "hide.snoozedUntil"
-    // Quiet mode (#7)
     static let quietMode = "notify.quiet"
-    // Shelf (#10)
     static let shelfAutoClearDays = "shelf.autoClearDays"
-    // Focus (#11)
     static let focusSound = "focus.sound"
     static let hudVolume = "hud.volume"
     static let hudBrightness = "hud.brightness"
@@ -46,7 +42,7 @@ enum Prefs {
             hideIconsEnabled: true,
             hideIconsAutoHide: true,
             swipeGestures: true,
-            hudReplaceSystem: false, // needs Accessibility; opt in from Settings
+            hudReplaceSystem: false,
             lockScreenWidgets: true,
             hoverKeyboard: true,
             hideFullscreenMedia: true,
