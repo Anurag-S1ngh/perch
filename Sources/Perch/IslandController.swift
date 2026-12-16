@@ -26,6 +26,8 @@ final class IslandController: ObservableObject {
     private var monitors: [Any] = []
     private var pollTimer: Timer?
     private var enteredAt: Date?
+    private var speedSample: (point: NSPoint, time: Date)?
+    private var restingSince: Date?
     private var exitedAt: Date?
     private var dragBaseline = NSPasteboard(name: .drag).changeCount
     private var menuOpen = false
@@ -487,10 +489,29 @@ final class IslandController: ObservableObject {
         NSEvent.pressedMouseButtons & 1 != 0 && NSPasteboard(name: .drag).changeCount != dragBaseline
     }
 
+    private func trackPointerSpeed(_ point: NSPoint, at now: Date) {
+        guard let sample = speedSample, now.timeIntervalSince(sample.time) < 0.2 else {
+            speedSample = (point, now)
+            restingSince = nil
+            return
+        }
+        let dt = now.timeIntervalSince(sample.time)
+        guard dt >= 0.03 else { return }
+        let speed = hypot(point.x - sample.point.x, point.y - sample.point.y) / dt
+        speedSample = (point, now)
+        if speed < 140 {
+            if restingSince == nil { restingSince = now }
+        } else {
+            restingSince = nil
+        }
+    }
+
     private func evaluateMouse() {
-        let inside = !isHidden && hitRect(for: mode).contains(NSEvent.mouseLocation)
+        let location = NSEvent.mouseLocation
+        let inside = !isHidden && hitRect(for: mode).contains(location)
         panel.ignoresMouseEvents = !inside
         let now = Date()
+        trackPointerSpeed(location, at: now)
         let mouseDown = NSEvent.pressedMouseButtons & 1 != 0
         let peeking = inside && !isExpanded
         if peeking != isPeeking { isPeeking = peeking }
@@ -503,7 +524,7 @@ final class IslandController: ObservableObject {
                 setExpanded(true, autoSelectTab: false)
             } else if !isExpanded, !mouseDown, !suppressHoverUntilExit {
                 let delay = UserDefaults.standard.double(forKey: Prefs.hoverDelay)
-                if now.timeIntervalSince(enteredAt!) >= delay {
+                if let restingSince, now.timeIntervalSince(max(enteredAt!, restingSince)) >= delay {
                     setExpanded(true)
                     takeKeyboardFocusFromMouse()
                 }
