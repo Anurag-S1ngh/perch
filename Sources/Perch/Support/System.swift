@@ -51,12 +51,23 @@ struct ScriptResult {
 
 enum AppleScriptRunner {
     private static let queue = DispatchQueue(label: "local.perch.applescript")
+    nonisolated(unsafe) private static var compiled: [String: NSAppleScript] = [:]
+
+    private static func script(for source: String) -> NSAppleScript? {
+        if let cached = compiled[source] { return cached }
+        guard let script = NSAppleScript(source: source) else { return nil }
+        var error: NSDictionary?
+        guard script.compileAndReturnError(&error) else { return script }
+        if compiled.count >= 64 { compiled.removeAll() }
+        compiled[source] = script
+        return script
+    }
 
     static func run(_ source: String) async -> ScriptResult {
         await withCheckedContinuation { continuation in
             queue.async {
                 var error: NSDictionary?
-                let descriptor = NSAppleScript(source: source)?.executeAndReturnError(&error)
+                let descriptor = script(for: source)?.executeAndReturnError(&error)
                 if let error {
                     continuation.resume(returning: ScriptResult(errorCode: error[NSAppleScript.errorNumber] as? Int ?? -1))
                 } else {
