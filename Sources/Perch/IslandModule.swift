@@ -32,6 +32,7 @@ class IslandModule: ObservableObject, Identifiable {
     var isEnabled: Bool {
         UserDefaults.standard.object(forKey: "module.\(id).enabled") as? Bool ?? true
     }
+    var showsIndicator: Bool { false }
 
     func start() {}
     func tabVisibilityChanged() {}
@@ -78,9 +79,11 @@ final class ModuleRegistry: ObservableObject {
     var secondaryModule: IslandModule? {
         let active = activeModule
         return modules
-            .filter { $0.isEnabled && $0.isLive && $0 !== active && !["toasts", "hud"].contains($0.id) }
+            .filter { $0.isEnabled && ($0.isLive || $0.showsIndicator) && $0 !== active && !["toasts", "hud"].contains($0.id) }
             .max { $0.priority < $1.priority }
     }
+
+    var indicatorModules: [IslandModule] { modules.filter { $0.isEnabled && $0.showsIndicator } }
 }
 
 extension Notification.Name {

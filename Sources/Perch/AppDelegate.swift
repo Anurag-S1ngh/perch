@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hider: MenuBarHider!
     private var hudReplacer: SystemHUDReplacer!
     private var lockScreen: LockScreenController!
+    private var awake: AwakeModule!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Prefs.registerDefaults()
@@ -22,8 +23,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let media = MediaModule()
         let focus = FocusModule()
         let hud = HUDModule(media: media)
+        let awake = AwakeModule(battery: battery)
+        self.awake = awake
         let modules: [IslandModule] = [
-            HomeModule(battery: battery, media: media, focus: focus),
+            HomeModule(battery: battery, media: media, focus: focus, awake: awake, system: SystemMonitor()),
             media,
             focus,
             calendar,
@@ -31,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DevModule(),
             AIModule(),
             battery,
+            awake,
             ToastModule(),
             hud,
         ]
@@ -58,6 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { self?.controller.toggleKeyboard() }
         }
         if islandHotKey == nil { NSLog("Perch: ⌥⇧Space is taken by another app; island shortcut disabled") }
+
 
         NotificationCenter.default.addObserver(forName: .perchOpenSettings, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -128,6 +133,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let ask = menu.addItem(withTitle: "Ask AI", action: #selector(askAI), keyEquivalent: " ")
         ask.keyEquivalentModifierMask = [.option]
         ask.target = self
+        if awake.isEnabled {
+            if awake.isActive {
+                let title = awake.endDate.map { "Turn Off Keep Awake (until \($0.formatted(date: .omitted, time: .shortened)))" }
+                    ?? "Turn Off Keep Awake"
+                menu.addItem(withTitle: title, action: #selector(stopAwake), keyEquivalent: "").target = self
+            } else {
+                let item = menu.addItem(withTitle: "Keep Awake", action: nil, keyEquivalent: "")
+                let submenu = NSMenu()
+                for option in AwakeModule.durations {
+                    let entry = submenu.addItem(withTitle: option.label, action: #selector(startAwake(_:)), keyEquivalent: "")
+                    entry.tag = option.minutes
+                    entry.target = self
+                }
+                item.submenu = submenu
+            }
+        }
         menu.addItem(.separator())
         let quiet = menu.addItem(withTitle: "Quiet Mode", action: #selector(toggleQuiet), keyEquivalent: "")
         quiet.target = self
@@ -181,6 +202,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 controller.visibility.snooze(for: minutes * 60)
             case "show":
                 controller.visibility.unsnooze()
+            case "awake":
+                let minutes = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                    .queryItems?.first { $0.name == "minutes" }?.value.flatMap(Int.init) ?? 0
+                switch argument {
+                case "off": awake.stop()
+                case "toggle": awake.isActive ? awake.stop() : awake.start(minutes: minutes)
+                default: awake.start(minutes: max(0, minutes))
+                }
             case "settings":
                 settings.show()
             case "welcome":
@@ -203,6 +232,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func showIsland() { controller.visibility.unsnooze() }
 
     @objc private func askAI() { controller.toggleAI() }
+    @objc private func stopAwake() { awake.stop() }
+    @objc private func startAwake(_ sender: NSMenuItem) { awake.start(minutes: sender.tag) }
     @objc private func openIsland() { controller.toggleKeyboard() }
     @objc private func openWelcome() { welcome.show() }
     @objc private func openSettings() { settings.show() }

@@ -37,6 +37,10 @@ struct SettingsView: View {
     @AppStorage(Prefs.quietMode) private var quietMode = false
     @AppStorage(Prefs.focusSound) private var focusSound = "Glass"
     @AppStorage(Prefs.shelfAutoClearDays) private var shelfAutoClearDays = 7
+    @AppStorage(Prefs.notifyNetwork) private var notifyNetwork = true
+    @AppStorage(Prefs.homeSystemStats) private var homeSystemStats = true
+    @AppStorage(Prefs.awakeDisplay) private var awakeDisplay = true
+    @AppStorage(Prefs.awakeLowBatteryStop) private var awakeLowBatteryStop = true
 
     @State private var repos = DevModule.repoPaths
     @State private var apiKeyDraft = ""
@@ -155,6 +159,7 @@ struct SettingsView: View {
                 Toggle("Greeting when you unlock", isOn: $notifyUnlock)
                 Toggle("Low Power Mode", isOn: $notifyLowPower)
                 Toggle("Song changes", isOn: $notifySongChange)
+                Toggle("Going offline and back online", isOn: $notifyNetwork)
             } header: {
                 Text("Notifications")
             } footer: {
@@ -232,6 +237,23 @@ struct SettingsView: View {
         Form {
             Section("Tabs & activities") {
                 ForEach(modules) { ModuleToggle(info: $0) }
+            }
+
+            Section {
+                Toggle("Network speed, CPU and memory", isOn: $homeSystemStats)
+            } header: {
+                Text("Home")
+            } footer: {
+                Text("A strip under the Home cards. Click it to open Activity Monitor.")
+            }
+
+            Section {
+                Toggle("Keep the display on too", isOn: $awakeDisplay)
+                Toggle("Stop below 10% battery", isOn: $awakeLowBatteryStop)
+            } header: {
+                Text("Keep Awake")
+            } footer: {
+                Text("Start it from the cup on Home, the right-click menu or perch://awake?minutes=60. Changes apply the next time you start it.")
             }
 
             Section("Focus") {

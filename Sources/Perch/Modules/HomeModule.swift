@@ -5,32 +5,67 @@ final class HomeModule: IslandModule {
     let battery: BatteryModule
     let media: MediaModule
     let focus: FocusModule
+    let awake: AwakeModule
+    let system: SystemMonitor
 
-    init(battery: BatteryModule, media: MediaModule, focus: FocusModule) {
+    init(battery: BatteryModule, media: MediaModule, focus: FocusModule, awake: AwakeModule, system: SystemMonitor) {
         self.battery = battery
         self.media = media
         self.focus = focus
+        self.awake = awake
+        self.system = system
         super.init(id: "home", name: "Home", icon: "house.fill", basePriority: 0)
     }
 
     override var isLive: Bool { false }
     override var isEnabled: Bool { true }
-    override var expandedHeight: CGFloat { 112 }
-    override var expandedWidth: CGFloat? { media.player == nil ? 412 : nil }
+    override var expandedHeight: CGFloat { showsStrip ? 112 + HomeView.stripHeight + HomeView.stripGap : 112 }
+    override var expandedWidth: CGFloat? {
+        guard media.player == nil else { return nil }
+        return showsStats ? 470 : 412
+    }
+
+    var showsStats: Bool { UserDefaults.standard.bool(forKey: Prefs.homeSystemStats) }
+    var showsStrip: Bool { showsStats || awake.isEnabled }
+
+    override func start() { system.start() }
+    override func tabVisibilityChanged() { system.setActive(isTabVisible && showsStats) }
 
     override func expanded() -> AnyView {
-        AnyView(HomeView(battery: battery, media: media, focus: focus))
+        AnyView(HomeView(battery: battery, media: media, focus: focus, awake: awake, system: system,
+                         showsStats: showsStats, showsAwake: awake.isEnabled))
     }
 }
 
 private let homeRed = Color(red: 1.0, green: 0.27, blue: 0.33)
 
 private struct HomeView: View {
+    static let stripHeight: CGFloat = 24
+    static let stripGap: CGFloat = 8
+
     @ObservedObject var battery: BatteryModule
     @ObservedObject var media: MediaModule
     @ObservedObject var focus: FocusModule
+    let awake: AwakeModule
+    let system: SystemMonitor
+    let showsStats: Bool
+    let showsAwake: Bool
 
     var body: some View {
+        VStack(spacing: Self.stripGap) {
+            cards.frame(height: 112)
+            if showsStats || showsAwake {
+                HStack(spacing: 8) {
+                    if showsStats { SystemStrip(system: system) }
+                    Spacer(minLength: 0)
+                    if showsAwake { AwakeChip(awake: awake) }
+                }
+                .frame(height: Self.stripHeight)
+            }
+        }
+    }
+
+    private var cards: some View {
         HStack(spacing: 8) {
             ClockBlock()
                 .frame(width: 140, alignment: .leading)
@@ -228,6 +263,100 @@ private struct StatusCard: View {
             .padding(.vertical, 3)
             .background(Capsule().fill(.white.opacity(0.08)))
         }
+    }
+}
+
+private struct SystemStrip: View {
+    @ObservedObject var system: SystemMonitor
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            stat(icon: "arrow.down", text: SystemMonitor.rate(system.download), tint: .cyan)
+            stat(icon: "arrow.up", text: SystemMonitor.rate(system.upload), tint: .pink)
+            meter("CPU", system.cpu)
+            meter("RAM", system.memory)
+        }
+        .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+        .monospacedDigit()
+        .padding(.horizontal, 10)
+        .frame(maxHeight: .infinity)
+        .background(Capsule().fill(.white.opacity(hovering ? 0.11 : 0.07)))
+        .contentShape(Capsule())
+        .onHover { hovering = $0 }
+        .onTapGesture { SystemMonitor.openActivityMonitor() }
+        .animation(.easeOut(duration: 0.15), value: hovering)
+        .help("Network speed, CPU and memory in use · click to open Activity Monitor")
+    }
+
+    private func stat(icon: String, text: String, tint: Color) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: icon).font(.system(size: 8.5, weight: .heavy)).foregroundStyle(tint)
+            Text(text).foregroundStyle(.white.opacity(0.85))
+        }
+        .fixedSize()
+    }
+
+    private func meter(_ label: String, _ value: Double?) -> some View {
+        let fraction = value ?? 0
+        let tint: Color = fraction > 0.85 ? .orange : .white.opacity(0.75)
+        return HStack(spacing: 4) {
+            Text(label).foregroundStyle(.white.opacity(0.45))
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.15))
+                Capsule().fill(tint).frame(width: 20 * fraction)
+            }
+            .frame(width: 20, height: 4)
+            Text(value.map { "\(Int(($0 * 100).rounded()))%" } ?? "–")
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(minWidth: 26, alignment: .leading)
+        }
+        .fixedSize()
+        .animation(.easeOut(duration: 0.4), value: fraction)
+    }
+}
+
+private struct AwakeChip: View {
+    @ObservedObject var awake: AwakeModule
+    @State private var hovering = false
+
+    var body: some View {
+        Menu {
+            if awake.isActive {
+                Button("Turn Off") { awake.stop() }
+                Divider()
+            }
+            ForEach(AwakeModule.durations, id: \.minutes) { option in
+                Button(option.label) { awake.start(minutes: option.minutes) }
+            }
+        } label: {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                HStack(spacing: 4) {
+                    Image(systemName: "cup.and.saucer.fill").font(.system(size: 9.5, weight: .semibold))
+                    Text(label(at: context.date)).font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                }
+                .foregroundStyle(awake.isActive ? .black : .white.opacity(0.7))
+                .padding(.horizontal, 10)
+                .frame(maxHeight: .infinity)
+                .background(Capsule().fill(awake.isActive ? AnyShapeStyle(awakeTint) : AnyShapeStyle(.white.opacity(hovering ? 0.13 : 0.07))))
+                .contentShape(Capsule())
+            }
+        } primaryAction: {
+            awake.toggle()
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize(horizontal: true, vertical: false)
+        .onHover { hovering = $0 }
+        .help(awake.isActive ? "Keeping your Mac awake · click to stop, hold for durations"
+                             : "Keep your Mac awake · click to start, hold for durations")
+    }
+
+    private func label(at date: Date) -> String {
+        guard awake.isActive else { return "Keep awake" }
+        return awake.remaining(at: date).map { "Awake · \(AwakeModule.shortRemaining($0))" } ?? "Awake"
     }
 }
 

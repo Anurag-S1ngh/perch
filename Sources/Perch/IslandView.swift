@@ -109,7 +109,19 @@ struct IslandView: View {
     private func content(mode: IslandController.Mode, size: CGSize) -> some View {
         switch mode {
         case .idle:
-            Color.clear
+            let indicators = controller.registry.indicatorModules
+            HStack(spacing: 6) {
+                Spacer(minLength: 0)
+                ForEach(indicators) { module in
+                    module.compactBubble()
+                        .scaleEffect(0.85)
+                        .help(module.name)
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(width: size.width, height: size.height)
+            .opacity(size.width >= 70 ? 1 : 0)
+            .transition(.opacity)
 
         case .live:
             if let module = controller.registry.activeModule {
@@ -169,9 +181,21 @@ private struct IslandQuickActions: View {
         let focus = controller.registry.module("focus") as? FocusModule
         let shelf = controller.registry.module("shelf") as? ShelfModule
         let ai = controller.registry.module("ai") as? AIModule
+        let awake = controller.registry.module("awake") as? AwakeModule
 
         if let focus {
             Button(focus.isRunning ? "Pause Focus" : "Start Focus") { focus.startPause() }
+        }
+        if let awake, awake.isEnabled {
+            if awake.isActive {
+                Button("Turn Off Keep Awake") { awake.stop() }
+            } else {
+                Menu("Keep Awake") {
+                    ForEach(AwakeModule.durations, id: \.minutes) { option in
+                        Button(option.label) { awake.start(minutes: option.minutes) }
+                    }
+                }
+            }
         }
         if let ai, ai.isEnabled {
             Button("New AI Chat") {

@@ -30,6 +30,10 @@ enum Prefs {
     static let notifyUnlock = "notify.unlock"
     static let notifyLowPower = "notify.lowPower"
     static let notifySongChange = "notify.songChange"
+    static let notifyNetwork = "notify.network"
+    static let homeSystemStats = "home.systemStats"
+    static let awakeDisplay = "awake.display"
+    static let awakeLowBatteryStop = "awake.stopOnLowBattery"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
@@ -59,6 +63,10 @@ enum Prefs {
             notifyUnlock: true,
             notifyLowPower: true,
             notifySongChange: true,
+            notifyNetwork: true,
+            homeSystemStats: true,
+            awakeDisplay: true,
+            awakeLowBatteryStop: true,
         ])
     }
 }
