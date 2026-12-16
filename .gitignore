@@ -1,0 +1,14 @@
+# SwiftPM / build outputs
+.build/
+build/
+*.xcodeproj/
+.swiftpm/
+
+# macOS
+.DS_Store
+
+# Never commit secrets (Perch stores keys in ~/Library/Application Support/Perch)
+secrets.json
+*.pass
+*.p12
+*.pem

@@ -1,0 +1,263 @@
+import SwiftUI
+
+/// The default tab: the big clock plus two widget cards
+/// (Now Playing, battery & focus). Every card is actionable.
+@MainActor
+final class HomeModule: IslandModule {
+    let battery: BatteryModule
+    let media: MediaModule
+    let focus: FocusModule
+
+    init(battery: BatteryModule, media: MediaModule, focus: FocusModule) {
+        self.battery = battery
+        self.media = media
+        self.focus = focus
+        super.init(id: "home", name: "Home", icon: "house.fill", basePriority: 0)
+    }
+
+    override var isLive: Bool { false }
+    override var isEnabled: Bool { true }
+    override var expandedHeight: CGFloat { 112 }
+    /// Narrower when there's no music card, so there's no empty gap.
+    override var expandedWidth: CGFloat? { media.player == nil ? 412 : nil }
+
+    override func expanded() -> AnyView {
+        AnyView(HomeView(battery: battery, media: media, focus: focus))
+    }
+}
+
+private let homeRed = Color(red: 1.0, green: 0.27, blue: 0.33)
+
+private struct HomeView: View {
+    @ObservedObject var battery: BatteryModule
+    @ObservedObject var media: MediaModule
+    @ObservedObject var focus: FocusModule
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ClockBlock()
+                .frame(width: 140, alignment: .leading)
+                .padding(.trailing, 12) // more breathing room between the clock and the cards
+            // Only when Spotify/Music has a track; otherwise the status card
+            // widens (and the island narrows) so there's no empty gap.
+            if media.player != nil {
+                NowPlayingCard(media: media)
+                    .frame(maxWidth: .infinity)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                StatusCard(battery: battery, focus: focus, wide: false)
+                    .frame(width: 86)
+            } else {
+                StatusCard(battery: battery, focus: focus, wide: true)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(maxHeight: .infinity)
+        .animation(IslandView.morphSpring, value: media.player != nil)
+    }
+}
+
+// MARK: Cards
+
+/// Shared card chrome. Hover brightens it a touch when it's tappable.
+private struct Card<Content: View>: View {
+    var action: (() -> Void)? = nil
+    @ViewBuilder let content: Content
+    @State private var hovering = false
+
+    var body: some View {
+        content
+            .padding(10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(.white.opacity(hovering && action != nil ? 0.11 : 0.07))
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 16))
+            .onTapGesture { action?() }
+            .onHover { hovering = $0 }
+            .animation(.easeOut(duration: 0.15), value: hovering)
+    }
+}
+
+private struct ClockBlock: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            VStack(alignment: .leading, spacing: 0) {
+                Text(context.date, format: .dateTime.weekday(.wide))
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(homeRed)
+                    .textCase(.uppercase)
+                Text(context.date, format: .dateTime.hour().minute())
+                    .font(.system(size: 38, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .contentTransition(.numericText())
+                Text(context.date, format: .dateTime.day().month(.wide))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.5))
+            }
+            .frame(maxHeight: .infinity)
+        }
+    }
+}
+
+private struct NowPlayingCard: View {
+    @ObservedObject var media: MediaModule
+    @EnvironmentObject var controller: IslandController
+
+    var body: some View {
+        Card(action: { withAnimation(IslandView.morphSpring) { controller.selectTab("media") } }) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    MediaArtwork(module: media, size: 40, radius: 9)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(media.title)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.white)
+                        Text(media.artist)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.white.opacity(0.55))
+                    }
+                    .lineLimit(1)
+                }
+                HStack(spacing: 0) {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        let fraction = media.duration > 0 ? media.currentPosition(at: context.date) / media.duration : 0
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(.white.opacity(0.15))
+                                Capsule().fill(media.tint).frame(width: geo.size.width * min(1, max(0, fraction)))
+                            }
+                        }
+                        .frame(height: 3)
+                    }
+                    Spacer(minLength: 10)
+                    HStack(spacing: 2) {
+                        MiniButton(icon: "backward.fill") { media.send("previous track") }
+                        MiniButton(icon: media.isPlaying ? "pause.fill" : "play.fill", prominent: true) {
+                            media.togglePlayPause()
+                        }
+                        MiniButton(icon: "forward.fill") { media.send("next track") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Battery ring + focus timer (tap the card to start/pause focus).
+/// Compact next to the music card; wide, with details, when it's alone.
+private struct StatusCard: View {
+    @ObservedObject var battery: BatteryModule
+    @ObservedObject var focus: FocusModule
+    let wide: Bool
+
+    var body: some View {
+        Card(action: { focus.startPause() }) {
+            Group {
+                if wide {
+                    HStack(spacing: 14) {
+                        if battery.hasBattery { ring.frame(width: 52, height: 52) }
+                        VStack(alignment: .leading, spacing: 7) {
+                            if battery.hasBattery {
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text("Battery \(battery.percent)%")
+                                        .font(.system(size: 13, weight: .semibold))
+                                        .foregroundStyle(.white)
+                                    Text(battery.statusText)
+                                        .font(.system(size: 11))
+                                        .foregroundStyle(.white.opacity(0.5))
+                                        .lineLimit(1)
+                                }
+                            }
+                            focusChip(label: true)
+                            ForEach(battery.accessories.prefix(1)) { accessory in
+                                accessoryLabel(accessory, showName: true)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                } else {
+                    VStack(spacing: 6) {
+                        if battery.hasBattery { ring.frame(width: 44, height: 44) }
+                        focusChip(label: false)
+                        if let accessory = battery.accessories.first {
+                            accessoryLabel(accessory, showName: false)
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .help(focus.isRunning ? "Pause focus timer" : "Start focus timer")
+    }
+
+    private var ring: some View {
+        ZStack {
+            ProgressRing(progress: Double(battery.percent) / 100, tint: battery.tint, lineWidth: 4)
+            VStack(spacing: 0) {
+                if battery.isPluggedIn {
+                    Image(systemName: "bolt.fill")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(.green)
+                }
+                Text("\(battery.percent)")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+            }
+        }
+    }
+
+    /// e.g. "AirPods Pro 80%" (wide) or "🎧 80%" (compact).
+    private func accessoryLabel(_ accessory: BatteryModule.Accessory, showName: Bool) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: accessory.icon).font(.system(size: 9, weight: .semibold))
+            if showName { Text(accessory.name).lineLimit(1) }
+            Text("\(accessory.percent)%").monospacedDigit()
+                .foregroundStyle(accessory.percent <= 20 ? .red : .white.opacity(0.8))
+        }
+        .font(.system(size: 10, weight: .semibold))
+        .foregroundStyle(.white.opacity(0.6))
+        .help("\(accessory.name): \(accessory.percent)%")
+    }
+
+    private func focusChip(label: Bool) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            HStack(spacing: 4) {
+                Image(systemName: focus.isRunning ? "pause.fill" : "play.fill")
+                    .font(.system(size: 8, weight: .bold))
+                if label { Text("Focus").font(.system(size: 11, weight: .semibold)) }
+                Text(focus.remaining(at: context.date).clock)
+                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+            }
+            .foregroundStyle(focus.isRunning ? focus.tint : .white.opacity(0.6))
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(.white.opacity(0.08)))
+        }
+    }
+}
+
+private struct MiniButton: View {
+    let icon: String
+    var prominent = false
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: prominent ? 11 : 9, weight: .bold))
+                .foregroundStyle(prominent ? .black : .white)
+                .frame(width: 24, height: 24)
+                .background(Circle().fill(prominent ? .white : .white.opacity(hovering ? 0.18 : 0)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+    }
+}

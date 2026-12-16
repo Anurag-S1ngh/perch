@@ -1,0 +1,130 @@
+# Perch
+
+A floating "island" for Macs without a notch: a small black pill at the top-center of your main display that springs open on hover. Plan and decisions: [../docs/ideas/perch.md](../docs/ideas/perch.md)
+
+## Build & run
+
+```sh
+scripts/setup-signing.sh      # once: local signing certificate (see Permissions)
+scripts/build-app.sh          # needs only the Xcode Command Line Tools
+open build/Perch.app
+```
+
+On first launch a **Welcome & Permissions** window explains the basics and lets you allow everything in one place (reopen it from the capsule's right-click menu or Settings).
+
+For daily use, install it once so permissions and launch at login stick:
+
+```sh
+cp -R build/Perch.app /Applications/ && open /Applications/Perch.app
+```
+
+With Xcode installed you can also open `Package.swift` directly.
+
+## Tabs (hover the pill)
+
+| Tab | What it does | Goes live in the pill when… |
+| --- | --- | --- |
+| Home | Big clock, Now Playing card (hidden when nothing plays), battery ring + focus timer | — |
+| Now Playing | Spotify / Apple Music artwork, progress, controls | music is playing |
+| Focus | Pomodoro timer with 15/25/50 presets | a timer is running or paused |
+| Calendar | Day agenda + month grid (click a day to see its events), **Join** button for Meet/Zoom/Teams links | a meeting starts within 10 min |
+| Shelf | Drop files, links or text on the island; drag them back out later | something is dropped |
+| Dev | Listening ports (click to open, hover × to stop), git branch / changes / ahead-behind, latest GitHub Actions run | CI is running or just finished |
+| Ask AI | Streaming answers from **OpenCode Go** (DeepSeek V4.1 Flash by default) or **Anthropic** (Claude); **⌥Space** opens it from anywhere | an answer is streaming / ready |
+
+The battery shows in the pill when you plug in or unplug, and stays there below 10%.
+
+### Island behaviour
+
+- **Hover** the pill: it grows slightly ("peek"), then springs open. **Two-finger swipe down** also opens it; **swipe up** or **Esc** closes it (and it stays closed until your cursor leaves).
+- **Swipe left/right**: skips songs when music is showing, otherwise switches tabs.
+- **HUDs**: volume and brightness changes show in the pill (style: bar / percentage / both; colour: white / system accent / album artwork). Turn on **Settings → HUDs → Replace the macOS indicator** to hide macOS's own one: Perch then handles the volume/brightness keys itself (⌥⇧ for quarter steps, like macOS). This needs Accessibility permission. Outputs without software volume (some HDMI/USB devices) are left to macOS.
+- **Lock screen**: when you lock the Mac, the island appears on the lock screen with a padlock (and a waveform if music plays), plus widgets under the clock: Now Playing with working controls, battery, next meeting and a running focus timer. Uses private SkyLight APIs (like other island apps); a macOS update could break it. Toggle in Settings → Lock screen.
+- **Notifications** in the pill, one at a time: Bluetooth devices connecting and disconnecting (with AirPods battery), a greeting with an opening padlock when you unlock, Low Power Mode, fully charged, and the new song's title when the track changes.
+- **Music**: the waveform and progress bar take their colour from the album artwork.
+- **Little touches**: sparkle bursts when a focus session ends or the battery is full, haptics on swipes, quick confirmations (✓ Copied, "Next track") for actions.
+- **Two activities at once**: when a second thing is live (e.g. a focus timer while music plays), it rides alongside in a small bubble; click it to open that tab.
+- **Recent** (🔔 in the expanded header): the last 25 notifications, including ones that only flashed or were silenced.
+- **Right-click the pill** for quick actions: Start/Pause Focus · New AI Chat · Clear Shelf · Quiet Mode · Hide Island for 1 Hour · Settings.
+- **Gets out of the way**: hides during full-screen video and presentations (video players, Keynote/PowerPoint, browsers in full screen), while the screen is shared or recorded, and when snoozed; the idle pill shrinks when an app's menus reach the middle (needs Accessibility). ⌥⇧Space still opens it.
+- **Quiet mode** keeps the pill still (notifications go to Recent). To follow macOS Focus, add two Shortcuts automations: “When any Focus turns on → Open URL `perch://quiet/on`” and “turns off → `perch://quiet/off`” (Apple's Focus API is reserved for apps with a special entitlement).
+- **Now Playing**: system volume slider and an output-device picker (speakers, AirPods, AirPlay).
+- **Shelf**: Space for Quick Look on the hovered file; right-click for Quick Look, AirDrop and Share; items clear themselves after a week (Settings → Modules).
+- **Focus**: drag up/down on the ring to set any length; pick the end sound in Settings → Modules.
+- **Status card**: connected AirPods / Bluetooth accessory battery (needs Bluetooth permission).
+- **Reduce Motion**: with System Settings › Accessibility › Display › Reduce motion on, springs become short fades and blur, scaling, sparkles, the waveform motion, the hover peek and the swipe nudge are turned off.
+
+### Keyboard
+
+| Shortcut | Does |
+| --- | --- |
+| **⌥⇧Space** | Open/close the island with keyboard control |
+| **← / →** or **1–7** | Switch tabs, whether the island was opened by shortcut, hover or click (Settings → Island → "Keyboard control when opened with the mouse"; your app gets focus back when the island closes). Arrows wrap around (← on Home → Ask AI) and also work on Ask AI while its input is empty |
+| **Space** | Play/pause music |
+| **Esc** | Close the island |
+| **⌥Space** | Ask AI (grabs any text you've selected first) |
+
+All of it can be switched off in Settings (HUDs, Notifications, Gestures). Bluetooth notifications ask for permission only when you click **Allow Bluetooth…** in Settings.
+
+### Menu bar icon hiding
+
+Perch also tidies the right side of the menu bar (like Bartender/Ice):
+
+- **Click** Perch's capsule icon to show or hide the extra icons; they hide again after 12 seconds. **Right-click** (or ⌥/⌃-click) it for Perch's menu.
+- Everything to the left of the thin `│` divider is hidden. On first launch Perch places itself just left of the eight right-most icons (clock, Control Center, Spotlight, battery, input, Bluetooth, Wi-Fi, Focus), so the rest is hidden by default.
+- To change what's hidden, show the icons, then hold ⌘ and drag icons across the divider. Positions are remembered.
+- Turn it off in Settings → Menu bar.
+
+Settings (right-click the pill or the capsule icon → Settings…) has five tabs: General · Island · Alerts & HUDs · Modules · Ask AI.
+
+### Ask AI providers
+
+- **OpenCode Go** (default): paste a personal API key from opencode.ai/console on a workspace with a Go subscription. Model: DeepSeek V4.1 Flash only, with low reasoning effort. DeepSeek is a "restricted" model on Go, so a workspace owner must enable **Settings › Privacy › Regions → Global** first. Requests go to `opencode.ai/inference/go/openai/v1/chat/completions` with a per-conversation `x-opencode-session` header, as Go asks clients to do.
+- **Anthropic**: an API key from console.anthropic.com. Models: Claude Haiku / Sonnet / Opus 5.5.
+
+Each provider keeps its own key and model choice, so you can switch back and forth.
+
+Ask AI extras: code in answers shows as code blocks with a **Copy** button; **📎** attaches your clipboard; text selected in another app is attached automatically when you press ⌥Space (needs Accessibility); the **history** button reopens past conversations (last 30, stored in `~/Library/Application Support/Perch/conversations.json`); **✎** starts a new chat.
+
+You can also save a key from the terminal:
+
+```sh
+pbpaste | build/Perch.app/Contents/MacOS/Perch --store-key opencode-go   # or: anthropic
+```
+
+### perch:// links
+
+Handy for Shortcuts automations: `perch://quiet/on` · `perch://quiet/off` · `perch://quiet/toggle` · `perch://hide?minutes=60` · `perch://show` · `perch://settings` · `perch://welcome`.
+
+## Permissions
+
+Perch asks only when a feature needs it, all from **Welcome & Permissions**: Calendar, control of Spotify/Music, Bluetooth, and Accessibility (hiding the macOS volume/brightness indicator, sending selected text to Ask AI).
+
+**Stable signing:** `scripts/setup-signing.sh` creates a self-signed "Perch Developer" certificate in its own keychain (`perch-signing`, random password stored in `~/Library/Application Support/Perch/signing-keychain.pass`), and `build-app.sh` signs with it. A stable identity means macOS keeps Perch's permissions across rebuilds. Without it, builds are ad-hoc signed and permissions reset every rebuild.
+
+**API keys** are stored in `~/Library/Application Support/Perch/secrets.json` (readable only by your user), the way CLI tools like OpenCode store theirs. Not the Keychain: without an Apple Team ID, macOS ties Keychain items to each exact build, so every rebuild would ask for your login password.
+
+## Limits
+
+- Browser audio (YouTube etc.) isn't shown. Apple blocks the private Now Playing API for third-party apps on macOS 15.4+, so only Spotify and Music are supported.
+- The island lives on the primary display.
+- CI status needs the GitHub CLI (`brew install gh` + `gh auth login`).
+
+## Architecture
+
+| File | Role |
+| --- | --- |
+| `IslandPanel.swift` | Transparent, non-activating panel above all windows and spaces |
+| `IslandController.swift` | Mode (idle/live/expanded), tabs, hover/drag detection, keyboard focus hand-off |
+| `IslandView.swift` | Island shape, spring animations, tab strip, drop target |
+| `IslandModule.swift` | Module base class and registry (highest-priority live module owns the pill) |
+| `Modules/*.swift` | One file per feature |
+| `Support/System.swift` | Shell runner, AppleScript runner, secrets file, global hotkeys |
+| `Settings.swift` | Settings window |
+| `Welcome.swift` | Welcome & Permissions window, permission checks |
+| `LockScreen.swift` | Island + widgets above the lock screen (SkyLight) |
+| `SystemHUDReplacer.swift` | Media-key tap that replaces the macOS volume/brightness indicator |
+| `MenuBarHider.swift` | Menu bar icon hiding |
+| `VisibilityWatcher.swift` | Hides the island for full-screen media, screen sharing, snooze; menu overlap |
+
+**Adding a module:** subclass `IslandModule`, override `isLive` (or call `flash(for:)`), override `compactLeading/compactTrailing/expanded`, and register it in `AppDelegate`.
