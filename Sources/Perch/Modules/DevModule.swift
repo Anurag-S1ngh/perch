@@ -144,10 +144,13 @@ final class DevModule: IslandModule {
         }
         let lines = out.stdout.split(separator: "\n", omittingEmptySubsequences: true)
         if let header = lines.first, header.hasPrefix("## ") {
-            let info = header.dropFirst(3)
+            var info = header.dropFirst(3)
+            // Fresh repo: "## No commits yet on main". Strip the prefix before
+            // splitting on spaces, or the branch comes out as "No".
+            let fresh = "No commits yet on "
+            if info.hasPrefix(fresh) { info = info.dropFirst(fresh.count) }
             let branchPart = info.split(separator: " ").first.map(String.init) ?? ""
             status.branch = branchPart.components(separatedBy: "...").first ?? branchPart
-            if status.branch.hasPrefix("No commits yet on ") { status.branch = String(status.branch.dropFirst(18)) }
             if let r = info.range(of: #"ahead (\d+)"#, options: .regularExpression) {
                 status.ahead = Int(info[r].split(separator: " ").last ?? "") ?? 0
             }
