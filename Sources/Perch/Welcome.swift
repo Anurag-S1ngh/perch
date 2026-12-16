@@ -246,6 +246,11 @@ final class WelcomeWindowController {
             // Open on the Space you're in, even over a full-screen app.
             w.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
             w.level = .floating
+            // Closing with the red button counts as "seen" too; otherwise the
+            // welcome window would pop up again on every launch.
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
+                UserDefaults.standard.set(true, forKey: Prefs.onboardingDone)
+            }
             window = w
         }
         NSApp.activate()
