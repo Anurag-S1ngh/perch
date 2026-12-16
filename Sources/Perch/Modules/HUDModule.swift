@@ -48,6 +48,7 @@ final class HUDModule: IslandModule {
     override var hasTab: Bool { false }
     override var isLive: Bool { showing }
     override var compactWidth: CGFloat? { 300 }
+    override var notchWing: CGFloat { 170 }
 
     override func start() {
         volume = VolumeWatcher { [weak self] level, muted in

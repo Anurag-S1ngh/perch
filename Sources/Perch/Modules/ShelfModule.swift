@@ -54,6 +54,7 @@ final class ShelfModule: IslandModule {
     init() { super.init(id: "shelf", name: "Shelf", icon: "tray.full.fill", basePriority: 20) }
 
     override var expandedHeight: CGFloat { 118 }
+    override var notchWing: CGFloat { 130 }
 
     override func start() {
         if let data = UserDefaults.standard.data(forKey: Self.storageKey),

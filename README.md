@@ -1,6 +1,6 @@
 # Perch
 
-A floating "island" for Macs without a notch: a small black pill at the top-center of your main display that springs open on hover, with music, a focus timer, your calendar, a file shelf, clipboard history, download progress, dev status and an AI prompt.
+A Dynamic Island for your Mac: a small black pill at the top-center of your main display that springs open on hover (on MacBooks with a notch, it wraps around the notch), with music, a focus timer, your calendar, a file shelf, clipboard history, download progress, dev status and an AI prompt.
 
 Open source under the [MIT License](LICENSE). Not on the App Store: it uses a few private macOS APIs (lock screen widgets), so you build it yourself.
 
@@ -99,6 +99,7 @@ Activities without a tab:
 
 ### Island behaviour
 
+- **Macs with a notch**: the idle island is the notch itself; hover it and it grows open. Live activities sit on both sides of the notch (album art and a waveform, a download's name and progress, the volume bar…), and longer messages like notifications and “Downloaded …” drop down below it. Indicators such as the Keep Awake cup sit just right of the notch. On Macs without a notch you get the floating pill; Settings → Island → **Simulate a notch** previews the notch layout.
 - **Hover** the pill: it grows slightly ("peek"), then springs open. **Two-finger swipe down** also opens it; **swipe up** or **Esc** closes it (and it stays closed until your cursor leaves).
 - **Swipe left/right**: skips songs when music is showing, otherwise switches tabs.
 - **HUDs**: volume and brightness changes show in the pill (style: bar / percentage / both; colour: white / system accent / album artwork). Turn on **Settings → HUDs → Replace the macOS indicator** to hide macOS's own one: Perch then handles the volume/brightness keys itself (⌥⇧ for quarter steps, like macOS). This needs Accessibility permission. Outputs without software volume (some HDMI/USB devices) are left to macOS.
@@ -186,6 +187,7 @@ Perch asks only when a feature needs it, all from **Welcome & Permissions**: Cal
 | `IslandModule.swift` | Module base class and registry (highest-priority live module owns the pill) |
 | `Modules/*.swift` | One file per feature |
 | `Support/System.swift` | Shell runner, AppleScript runner, secrets file, global hotkeys |
+| `Support/Notch.swift` | Notch detection (and the simulated notch for testing) |
 | `Support/SystemMonitor.swift` | CPU / memory / network sampling for Home, offline/online notifications |
 | `Settings.swift` | Settings window |
 | `Welcome.swift` | Welcome & Permissions window, permission checks |
@@ -194,7 +196,7 @@ Perch asks only when a feature needs it, all from **Welcome & Permissions**: Cal
 | `MenuBarHider.swift` | Menu bar icon hiding |
 | `VisibilityWatcher.swift` | Hides the island for full-screen media, screen sharing, snooze; menu overlap |
 
-**Adding a module:** subclass `IslandModule`, override `isLive` (or call `flash(for:)`), override `compactLeading/compactTrailing/expanded`, and register it in `AppDelegate`. Optional hooks: `showsIndicator` (a small icon in the idle pill / side bubble, like Keep Awake), `expandTab` (which tab opens when the pill is clicked while the module is live) and `handleKey(_:controller:)` (keys while its tab is open).
+**Adding a module:** subclass `IslandModule`, override `isLive` (or call `flash(for:)`), override `compactLeading/compactTrailing/expanded`, and register it in `AppDelegate`. Optional hooks: `notchWing` / `prefersBelowNotch` (layout around a notch), `showsIndicator` (a small icon in the idle pill / side bubble, like Keep Awake), `expandTab` (which tab opens when the pill is clicked while the module is live) and `handleKey(_:controller:)` (keys while its tab is open).
 
 ## Privacy
 

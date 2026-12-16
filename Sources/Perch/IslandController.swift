@@ -69,7 +69,17 @@ final class IslandController: ObservableObject {
         return registry.activeModule != nil ? .live : .idle
     }
 
+    var notch: CGSize? { Notch.size(of: targetScreen) }
+    var notchInset: CGFloat { notch?.height ?? 0 }
+
+    static let indicatorWing: CGFloat = 30
+
+    func isBelowNotch(_ module: IslandModule?) -> Bool {
+        notch != nil && module?.prefersBelowNotch == true
+    }
+
     var barHeight: CGFloat {
+        if let notch { return notch.height }
         guard let screen = targetScreen else { return 24 }
         let menuBar = screen.frame.maxY - screen.visibleFrame.maxY
         return max(menuBar > 0 ? menuBar : NSStatusBar.system.thickness, 22)
@@ -90,15 +100,28 @@ final class IslandController: ObservableObject {
 
     func size(for mode: Mode) -> CGSize {
         switch mode {
-        case .idle: return CGSize(width: idleWidth, height: barHeight)
+        case .idle:
+            if let notch {
+                let wings = registry.indicatorModules.isEmpty ? 0 : 2 * Self.indicatorWing
+                return CGSize(width: notch.width + wings, height: notch.height)
+            }
+            return CGSize(width: idleWidth, height: barHeight)
         case .live:
             let active = registry.activeModule
-            return CGSize(width: active?.compactWidth ?? pillWidth + 130,
-                          height: max(barHeight, active?.compactHeight ?? 0))
+            let width = active?.compactWidth ?? pillWidth + 130
+            if let notch, let active {
+                if active.prefersBelowNotch {
+                    return CGSize(width: max(width, notch.width + 60),
+                                  height: notch.height + (active.compactHeight ?? 30))
+                }
+                return CGSize(width: notch.width + 2 * active.notchWing, height: notch.height)
+            }
+            return CGSize(width: width, height: max(barHeight, active?.compactHeight ?? 0))
         case .expanded:
             let content = selectedModule?.expandedHeight ?? 150
-            return CGSize(width: selectedModule?.expandedWidth ?? Self.expandedWidth,
-                          height: Self.headerHeight + content + Self.bottomPadding)
+            let width = selectedModule?.expandedWidth ?? Self.expandedWidth
+            return CGSize(width: max(width, (notch?.width ?? 0) + 180),
+                          height: notchInset + Self.headerHeight + content + Self.bottomPadding)
         }
     }
 
@@ -114,7 +137,7 @@ final class IslandController: ObservableObject {
         let s = size(for: mode)
         var w = s.width + Self.topRadius(for: mode) * 2 + 16
         if mode == .live, registry.secondaryModule != nil {
-            w += 2 * (Self.bubbleGap + Self.bubbleWidth(height: s.height))
+            w += 2 * (Self.bubbleGap + Self.bubbleWidth(height: notch?.height ?? s.height))
         }
         let h = s.height + 8
         return NSRect(x: frame.midX - w / 2, y: frame.maxY - h, width: w, height: h + 1)

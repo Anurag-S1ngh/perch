@@ -27,6 +27,7 @@ final class AwakeModule: IslandModule {
     override var hasTab: Bool { false }
     override var showsIndicator: Bool { isActive }
     override var compactWidth: CGFloat? { 290 }
+    override var notchWing: CGFloat { 130 }
 
     func remaining(at date: Date) -> TimeInterval? {
         endDate.map { max(0, $0.timeIntervalSince(date)) }

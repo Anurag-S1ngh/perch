@@ -30,6 +30,8 @@ final class MediaModule: IslandModule {
     override var expandedHeight: CGFloat { player == nil ? 104 : 136 }
     override var isLive: Bool { isFlashing || isPlaying }
     override var compactWidth: CGFloat? { isFlashing ? 380 : nil }
+    override var notchWing: CGFloat { 54 }
+    override var prefersBelowNotch: Bool { isFlashing }
 
     static func vividColor(of image: NSImage) -> Color {
         guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return .pink }

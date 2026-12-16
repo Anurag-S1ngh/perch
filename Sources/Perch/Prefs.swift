@@ -39,6 +39,7 @@ enum Prefs {
     static let clipboardPersist = "clipboard.persist"
     static let clipboardFlash = "clipboard.flashOnCopy"
     static let downloadsToShelf = "downloads.addToShelf"
+    static let simulateNotch = "debug.simulateNotch"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [

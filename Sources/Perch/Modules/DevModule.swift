@@ -47,6 +47,8 @@ final class DevModule: IslandModule {
 
     init() { super.init(id: "dev", name: "Dev", icon: "chevron.left.forwardslash.chevron.right", basePriority: 40) }
 
+    override var notchWing: CGFloat { 140 }
+
     override var expandedHeight: CGFloat { 150 }
     override var isLive: Bool { isFlashing || repos.contains { $0.ci?.isRunning == true } }
 

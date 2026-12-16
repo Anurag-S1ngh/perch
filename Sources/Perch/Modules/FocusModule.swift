@@ -31,6 +31,7 @@ final class FocusModule: IslandModule {
 
     override var expandedHeight: CGFloat { 120 }
     override var isLive: Bool { isFlashing || endDate != nil || pausedRemaining != nil }
+    override var prefersBelowNotch: Bool { justFinished != nil && !isRunning }
 
     var focusMinutes: Int { max(1, UserDefaults.standard.integer(forKey: Prefs.focusMinutes)) }
     var restMinutes: Int { max(1, UserDefaults.standard.integer(forKey: Prefs.restMinutes)) }

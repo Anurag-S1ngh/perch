@@ -16,6 +16,8 @@ final class CalendarModule: IslandModule {
 
     init() { super.init(id: "calendar", name: "Calendar", icon: "calendar", basePriority: 75) }
 
+    override var notchWing: CGFloat { 150 }
+
     override var expandedHeight: CGFloat { 178 }
 
     override func tabVisibilityChanged() {

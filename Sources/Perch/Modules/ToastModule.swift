@@ -84,6 +84,7 @@ final class ToastModule: IslandModule {
     override var isLive: Bool { current != nil }
     override var compactHeight: CGFloat? { current?.subtitle == nil ? nil : 46 }
     override var compactWidth: CGFloat? { 360 }
+    override var prefersBelowNotch: Bool { true }
 
     override func start() {
         NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { _ in

@@ -139,9 +139,11 @@ private struct LockIslandView: View {
 
     var body: some View {
         let playing = media.isPlaying
-        let width: CGFloat = playing ? 250 : 170
+        let notch = Notch.size(of: NSScreen.screens.first)
+        let width: CGFloat = notch.map { $0.width + (playing ? 112 : 76) } ?? (playing ? 250 : 170)
+        let height: CGFloat = notch?.height ?? 34
         ZStack {
-            IslandShape(topRadius: 6, bottomRadius: 17).fill(.black)
+            IslandShape(topRadius: 6, bottomRadius: notch == nil ? 17 : 12).fill(.black)
             HStack(spacing: 8) {
                 Image(systemName: state.isLocked ? "lock.fill" : "lock.open.fill")
                     .font(.system(size: 12, weight: .semibold))
@@ -157,9 +159,9 @@ private struct LockIslandView: View {
                         .transition(.opacity)
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, notch == nil ? 20 : 16)
         }
-        .frame(width: width, height: 34)
+        .frame(width: width, height: height)
         .scaleEffect(state.isVisible || Motion.reduced ? 1 : 0.6, anchor: .top)
         .opacity(state.isVisible ? 1 : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

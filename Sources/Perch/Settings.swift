@@ -47,6 +47,9 @@ struct SettingsView: View {
     @AppStorage(Prefs.clipboardFlash) private var clipboardFlash = false
     @AppStorage(Prefs.downloadsToShelf) private var downloadsToShelf = true
     @State private var confirmClearClipboard = false
+    @AppStorage(Prefs.simulateNotch) private var simulateNotch = false
+
+    private var hasNotch: Bool { Notch.mainScreenHasNotch || simulateNotch }
 
     @State private var repos = DevModule.repoPaths
     @State private var apiKeyDraft = ""
@@ -110,11 +113,27 @@ struct SettingsView: View {
 
     private var islandTab: some View {
         Form {
+            Section {
+                if Notch.mainScreenHasNotch {
+                    Label("Notch detected: the island wraps around it", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                } else {
+                    Toggle("Simulate a notch", isOn: $simulateNotch)
+                        .help("Preview how Perch looks on a MacBook with a notch.")
+                }
+            } header: {
+                Text("Notch")
+            } footer: {
+                Text("On MacBooks with a notch, the idle island is the notch itself: hover it to open. Live activities sit on both sides of it, and longer messages drop down below it. With an external display as the main screen, Perch uses the normal pill there.")
+            }
+
             Section("Pill") {
                 LabeledContent("Idle width") {
                     Slider(value: $pillWidth, in: 100...280, step: 10)
                     Text("\(Int(pillWidth)) pt").monospacedDigit().frame(width: 50, alignment: .trailing)
                 }
+                .disabled(hasNotch)
+                .help(hasNotch ? "With a notch, the idle island matches the notch." : "")
                 LabeledContent("Hover delay") {
                     Slider(value: $hoverDelay, in: 0...0.6, step: 0.04)
                     Text("\(Int(hoverDelay * 1000)) ms").monospacedDigit().frame(width: 50, alignment: .trailing)
@@ -130,7 +149,8 @@ struct SettingsView: View {
                 Toggle("During full-screen video & presentations", isOn: $hideFullscreenMedia)
                 Toggle("While the screen is shared or recorded", isOn: $hideScreenSharing)
                 Toggle("Shrink when an app's menus reach the middle", isOn: $shrinkForMenus)
-                if shrinkForMenus, !AXIsProcessTrusted() {
+                    .disabled(hasNotch)
+                if shrinkForMenus, !hasNotch, !AXIsProcessTrusted() {
                     Text("Needs Accessibility permission (Welcome & Permissions).")
                         .font(.caption).foregroundStyle(.secondary)
                 }

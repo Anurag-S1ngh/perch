@@ -38,7 +38,8 @@ struct IslandView: View {
         let mode = controller.mode
         let size = displaySize(for: mode)
         let topR = IslandController.topRadius(for: mode)
-        let bottomR: CGFloat = mode == .expanded ? 30 : min(size.height / 2, 22)
+        let bottomR: CGFloat = mode == .expanded ? 30
+            : (controller.notch != nil && mode == .idle ? 10 : min(size.height / 2, 22))
         let shape = IslandShape(topRadius: topR, bottomRadius: bottomR)
 
         VStack(spacing: 0) {
@@ -75,12 +76,12 @@ struct IslandView: View {
             .contextMenu { IslandQuickActions(controller: controller) }
             .overlay(alignment: .topTrailing) {
                 if mode == .live, let second = controller.registry.secondaryModule {
-                    SecondaryBubble(module: second, height: size.height) {
+                    SecondaryBubble(module: second, height: controller.notch?.height ?? size.height) {
                         controller.selectTab(second.expandTab)
                         controller.setExpanded(true, autoSelectTab: false)
                         controller.takeKeyboardFocusFromMouse(deliberate: true)
                     }
-                    .offset(x: IslandController.bubbleGap + IslandController.bubbleWidth(height: size.height))
+                    .offset(x: IslandController.bubbleGap + IslandController.bubbleWidth(height: controller.notch?.height ?? size.height))
                     .transition(.scale(scale: Motion.reduced ? 1 : 0.4, anchor: .leading).combined(with: .opacity))
                 }
             }
@@ -125,12 +126,45 @@ struct IslandView: View {
 
         case .live:
             if let module = controller.registry.activeModule {
-                HStack(spacing: 8) {
-                    module.compactLeading()
-                    Spacer(minLength: 8)
-                    module.compactTrailing()
+                Group {
+                    if let notch = controller.notch, controller.isBelowNotch(module) {
+                        VStack(spacing: 0) {
+                            Color.clear.frame(height: notch.height)
+                            HStack(spacing: 8) {
+                                module.compactLeading()
+                                Spacer(minLength: 8)
+                                module.compactTrailing()
+                            }
+                            .lineLimit(1)
+                            .padding(.horizontal, 14)
+                            .frame(maxHeight: .infinity)
+                        }
+                    } else if let notch = controller.notch {
+                        let wing = max(0, (size.width - notch.width) / 2)
+                        HStack(spacing: 0) {
+                            module.compactLeading()
+                                .lineLimit(1)
+                                .padding(.leading, 12)
+                                .padding(.trailing, 6)
+                                .frame(width: wing, alignment: .leading)
+                                .clipped()
+                            Color.clear.frame(width: notch.width)
+                            module.compactTrailing()
+                                .lineLimit(1)
+                                .padding(.trailing, 12)
+                                .padding(.leading, 6)
+                                .frame(width: wing, alignment: .trailing)
+                                .clipped()
+                        }
+                    } else {
+                        HStack(spacing: 8) {
+                            module.compactLeading()
+                            Spacer(minLength: 8)
+                            module.compactTrailing()
+                        }
+                        .padding(.horizontal, 12)
+                    }
                 }
-                .padding(.horizontal, 12)
                 .frame(width: size.width, height: size.height)
                 .id(module.id)
                 .transition(.islandContent)
@@ -138,6 +172,7 @@ struct IslandView: View {
 
         case .expanded:
             VStack(spacing: 0) {
+                Color.clear.frame(height: controller.notchInset)
                 ExpandedHeader(controller: controller)
                     .frame(height: IslandController.headerHeight)
                 ZStack(alignment: .top) {

@@ -38,6 +38,8 @@ final class DownloadsModule: IslandModule {
     override var hasTab: Bool { false }
     override var isLive: Bool { isFlashing || !items.isEmpty }
     override var compactWidth: CGFloat? { 340 }
+    override var notchWing: CGFloat { 140 }
+    override var prefersBelowNotch: Bool { items.isEmpty && finished != nil }
     override var expandTab: String { items.isEmpty && addedToShelf && shelf.isEnabled ? "shelf" : "home" }
 
     var totalFraction: Double? {
