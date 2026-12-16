@@ -143,22 +143,23 @@ final class SystemHUDReplacer {
 }
 
 enum AudioControl {
-    private static var volumeAddress = AudioObjectPropertyAddress(
+    static var defaultOutputAddress = AudioObjectPropertyAddress(
+        mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+        mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain)
+    static var volumeAddress = AudioObjectPropertyAddress(
         mSelector: kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
         mScope: kAudioDevicePropertyScopeOutput,
         mElement: kAudioObjectPropertyElementMain)
-    private static var muteAddress = AudioObjectPropertyAddress(
+    static var muteAddress = AudioObjectPropertyAddress(
         mSelector: kAudioDevicePropertyMute,
         mScope: kAudioDevicePropertyScopeOutput,
         mElement: kAudioObjectPropertyElementMain)
 
     static func defaultOutput() -> AudioObjectID? {
-        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice,
-                                                 mScope: kAudioObjectPropertyScopeGlobal,
-                                                 mElement: kAudioObjectPropertyElementMain)
         var id = AudioObjectID(kAudioObjectUnknown)
         var size = UInt32(MemoryLayout<AudioObjectID>.size)
-        let status = AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &id)
+        let status = AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &defaultOutputAddress, 0, nil, &size, &id)
         return status == noErr && id != kAudioObjectUnknown ? id : nil
     }
 
@@ -220,11 +221,8 @@ enum AudioControl {
     }
 
     static func setDefaultOutput(_ id: AudioObjectID) {
-        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice,
-                                                 mScope: kAudioObjectPropertyScopeGlobal,
-                                                 mElement: kAudioObjectPropertyElementMain)
         var device = id
-        AudioObjectSetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil,
+        AudioObjectSetPropertyData(AudioObjectID(kAudioObjectSystemObject), &defaultOutputAddress, 0, nil,
                                    UInt32(MemoryLayout<AudioObjectID>.size), &device)
     }
 
@@ -242,6 +240,8 @@ enum BrightnessControl {
     private static let handle = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY)
     private static let getter = dlsym(handle, "DisplayServicesGetBrightness").map { unsafeBitCast($0, to: Get.self) }
     private static let setter = dlsym(handle, "DisplayServicesSetBrightness").map { unsafeBitCast($0, to: Set.self) }
+
+    static var isAvailable: Bool { getter != nil && setter != nil }
 
     static var builtInDisplay: CGDirectDisplayID? {
         var ids = [CGDirectDisplayID](repeating: 0, count: 8)

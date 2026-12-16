@@ -148,37 +148,22 @@ final class VolumeWatcher {
     private var deviceBlock: AudioObjectPropertyListenerBlock?
     private var valueBlock: AudioObjectPropertyListenerBlock?
 
-    private var defaultDeviceAddress = AudioObjectPropertyAddress(
-        mSelector: kAudioHardwarePropertyDefaultOutputDevice,
-        mScope: kAudioObjectPropertyScopeGlobal,
-        mElement: kAudioObjectPropertyElementMain)
-    private var volumeAddress = AudioObjectPropertyAddress(
-        mSelector: kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
-        mScope: kAudioDevicePropertyScopeOutput,
-        mElement: kAudioObjectPropertyElementMain)
-    private var muteAddress = AudioObjectPropertyAddress(
-        mSelector: kAudioDevicePropertyMute,
-        mScope: kAudioDevicePropertyScopeOutput,
-        mElement: kAudioObjectPropertyElementMain)
-
     init(onChange: @escaping (Float, Bool) -> Void) {
         self.onChange = onChange
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
             MainActor.assumeIsolated { self?.bindDefaultDevice() }
         }
         deviceBlock = block
-        AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &defaultDeviceAddress, .main, block)
+        AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &AudioControl.defaultOutputAddress, .main, block)
         bindDefaultDevice()
     }
 
     private func bindDefaultDevice() {
         if device != kAudioObjectUnknown, let valueBlock {
-            AudioObjectRemovePropertyListenerBlock(device, &volumeAddress, .main, valueBlock)
-            AudioObjectRemovePropertyListenerBlock(device, &muteAddress, .main, valueBlock)
+            AudioObjectRemovePropertyListenerBlock(device, &AudioControl.volumeAddress, .main, valueBlock)
+            AudioObjectRemovePropertyListenerBlock(device, &AudioControl.muteAddress, .main, valueBlock)
         }
-        var id = AudioObjectID(kAudioObjectUnknown)
-        var size = UInt32(MemoryLayout<AudioObjectID>.size)
-        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &defaultDeviceAddress, 0, nil, &size, &id) == noErr else { return }
+        guard let id = AudioControl.defaultOutput() else { return }
         device = id
         last = read()
 
@@ -186,8 +171,8 @@ final class VolumeWatcher {
             MainActor.assumeIsolated { self?.valueChanged() }
         }
         valueBlock = block
-        AudioObjectAddPropertyListenerBlock(device, &volumeAddress, .main, block)
-        AudioObjectAddPropertyListenerBlock(device, &muteAddress, .main, block)
+        AudioObjectAddPropertyListenerBlock(device, &AudioControl.volumeAddress, .main, block)
+        AudioObjectAddPropertyListenerBlock(device, &AudioControl.muteAddress, .main, block)
     }
 
     private func valueChanged() {
@@ -198,34 +183,21 @@ final class VolumeWatcher {
     }
 
     private func read() -> (Float, Bool)? {
-        var volume: Float32 = 0
-        var size = UInt32(MemoryLayout<Float32>.size)
-        guard AudioObjectHasProperty(device, &volumeAddress),
-              AudioObjectGetPropertyData(device, &volumeAddress, 0, nil, &size, &volume) == noErr else { return nil }
-        var mute: UInt32 = 0
-        size = UInt32(MemoryLayout<UInt32>.size)
-        if AudioObjectHasProperty(device, &muteAddress) {
-            AudioObjectGetPropertyData(device, &muteAddress, 0, nil, &size, &mute)
-        }
-        return (volume, mute != 0)
+        guard let volume = AudioControl.volume(device) else { return nil }
+        return (volume, AudioControl.isMuted(device))
     }
 }
 
 @MainActor
 final class BrightnessWatcher {
-    private typealias GetBrightness = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
-
     private let onChange: (Float) -> Void
-    private let getBrightness: GetBrightness?
     private var last: Float?
     private var timer: Timer?
 
     init(onChange: @escaping (Float) -> Void) {
         self.onChange = onChange
-        let handle = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY)
-        getBrightness = dlsym(handle, "DisplayServicesGetBrightness").map { unsafeBitCast($0, to: GetBrightness.self) }
-        guard getBrightness != nil else { return }
-        last = read()
+        guard BrightnessControl.isAvailable else { return }
+        last = BrightnessControl.get()
         let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
         }
@@ -233,25 +205,12 @@ final class BrightnessWatcher {
         self.timer = timer
     }
 
-    private func builtInDisplay() -> CGDirectDisplayID? {
-        var ids = [CGDirectDisplayID](repeating: 0, count: 8)
-        var count: UInt32 = 0
-        CGGetOnlineDisplayList(8, &ids, &count)
-        return ids.prefix(Int(count)).first { CGDisplayIsBuiltin($0) != 0 }
-    }
-
-    private func read() -> Float? {
-        guard let getBrightness, let display = builtInDisplay() else { return nil }
-        var value: Float = 0
-        return getBrightness(display, &value) == 0 ? value : nil
-    }
-
     private func poll() {
         guard UserDefaults.standard.bool(forKey: Prefs.hudBrightness) else {
             last = nil
             return
         }
-        guard let now = read() else { return }
+        guard let now = BrightnessControl.get() else { return }
         defer { last = now }
         guard let last else { return }
         let delta = abs(now - last)
