@@ -195,9 +195,11 @@ final class MediaModule: IslandModule {
     }
 
     func togglePlayPause() {
-        isPlaying.toggle() // optimistic; the app's notification confirms
+        // Freeze the position under the *current* state first, then flip it;
+        // the other order made the bar jump when pausing/resuming.
         position = currentPosition(at: Date())
         positionDate = Date()
+        isPlaying.toggle() // optimistic; the app's notification confirms
         send("playpause")
     }
 
