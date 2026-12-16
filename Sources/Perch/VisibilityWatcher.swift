@@ -15,9 +15,22 @@ final class VisibilityWatcher: ObservableObject {
         return dlsym(handle, "SLSIsScreenWatcherPresent").map { unsafeBitCast($0, to: WatcherPresent.self) }
     }()
 
+    private typealias MainConnection = @convention(c) () -> Int32
+    private typealias CopySpaces = @convention(c) (Int32) -> Unmanaged<CFArray>?
+    private let copyManagedDisplaySpaces: (() -> [[String: Any]]?)? = {
+        let handle = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight", RTLD_LAZY)
+        guard let connection = dlsym(handle, "SLSMainConnectionID").map({ unsafeBitCast($0, to: MainConnection.self) }),
+              let copy = dlsym(handle, "SLSCopyManagedDisplaySpaces").map({ unsafeBitCast($0, to: CopySpaces.self) })
+        else { return nil }
+        return { copy(connection())?.takeRetainedValue() as? [[String: Any]] }
+    }()
+
+    private static let fullScreenSpaceType = 4
+
+    private static let presentationApps: Set<String> = ["com.apple.iWork.Keynote", "com.microsoft.Powerpoint"]
     private static let mediaApps: Set<String> = [
         "com.apple.QuickTimePlayerX", "com.colliderli.iina", "org.videolan.vlc", "com.firecore.infuse",
-        "com.apple.TV", "com.apple.iWork.Keynote", "com.microsoft.Powerpoint", "com.apple.Photos",
+        "com.apple.TV", "com.apple.Photos",
     ]
     private static let browsers: Set<String> = [
         "com.apple.Safari", "com.google.Chrome", "company.thebrowser.Browser", "org.mozilla.firefox",
@@ -76,9 +89,32 @@ final class VisibilityWatcher: ObservableObject {
     private func frontmostIsFullScreenMedia() -> Bool {
         guard let app = NSWorkspace.shared.frontmostApplication,
               let id = app.bundleIdentifier,
-              Self.mediaApps.contains(id) || Self.browsers.contains(id),
-              let screen = NSScreen.screens.first,
-              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
+              let screen = NSScreen.screens.first else { return false }
+        if Self.presentationApps.contains(id) {
+            return appCoversScreen(app, screen: screen) || mainDisplayIsInFullScreenSpace(screen) == true
+        }
+        guard Self.mediaApps.contains(id) || Self.browsers.contains(id) else { return false }
+        if let fullScreen = mainDisplayIsInFullScreenSpace(screen) { return fullScreen }
+        return appCoversScreen(app, screen: screen)
+    }
+
+    private func mainDisplayIsInFullScreenSpace(_ screen: NSScreen) -> Bool? {
+        guard let displays = copyManagedDisplaySpaces?(), !displays.isEmpty else { return nil }
+        var uuid: String?
+        if let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID,
+           let cfUUID = CGDisplayCreateUUIDFromDisplayID(number)?.takeRetainedValue() {
+            uuid = CFUUIDCreateString(nil, cfUUID) as String?
+        }
+        let display = displays.first { ($0["Display Identifier"] as? String) == uuid }
+            ?? displays.first { ($0["Display Identifier"] as? String) == "Main" }
+            ?? displays[0]
+        guard let current = display["Current Space"] as? [String: Any],
+              let type = current["type"] as? Int else { return nil }
+        return type == Self.fullScreenSpaceType
+    }
+
+    private func appCoversScreen(_ app: NSRunningApplication, screen: NSScreen) -> Bool {
+        guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
         else { return false }
         let size = screen.frame.size
         return windows.contains { window in
