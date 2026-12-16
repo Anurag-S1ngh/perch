@@ -153,6 +153,12 @@ final class IslandController: ObservableObject {
         if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown], handler: { [weak self] _ in
             MainActor.assumeIsolated { self?.dragBaseline = NSPasteboard(name: .drag).changeCount }
         }) { monitors.append(m) }
+        // Clicks inside Perch's own windows too: otherwise, after any drag, a plain
+        // click in the island looks like an incoming drag and jumps to the Shelf.
+        if let m = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown], handler: { [weak self] event in
+            MainActor.assumeIsolated { self?.dragBaseline = NSPasteboard(name: .drag).changeCount }
+            return event
+        }) { monitors.append(m) }
 
         // Keyboard control while the island has focus (Esc, arrows, 1–9, Space).
         if let m = NSEvent.addLocalMonitorForEvents(matching: [.keyDown], handler: { [weak self] event in
