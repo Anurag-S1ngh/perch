@@ -76,7 +76,14 @@ final class DevModule: IslandModule {
 
     func refreshNow() { Task { await poll(forceCI: true) } }
 
+    /// One poll at a time: overlapping polls (tab opened / refresh during a
+    /// background poll) both saw the same CI run finish and both announced it.
+    private var isPolling = false
+
     private func poll(forceCI: Bool = false) async {
+        guard !isPolling else { return }
+        isPolling = true
+        defer { isPolling = false }
         if isTabVisible { ports = await Self.scanPorts() }
 
         let paths = Self.repoPaths
