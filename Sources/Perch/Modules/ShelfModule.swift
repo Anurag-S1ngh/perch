@@ -83,12 +83,12 @@ final class ShelfModule: IslandModule {
         NSSharingService(named: .sendViaAirDrop)?.perform(withItems: [item.shareItem])
     }
 
-    func add(_ item: ShelfItem) {
+    func add(_ item: ShelfItem, flash shouldFlash: Bool = true) {
         items.removeAll { $0.kind == item.kind && $0.value == item.value }
         items.insert(item, at: 0)
         lastAdded = item
         save()
-        if !isTabVisible { flash(for: 2.5) }
+        if shouldFlash, !isTabVisible { flash(for: 2.5) }
     }
 
     func remove(_ item: ShelfItem) {

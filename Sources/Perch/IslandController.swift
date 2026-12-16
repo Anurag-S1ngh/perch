@@ -212,7 +212,7 @@ final class IslandController: ObservableObject {
         guard expanded != isExpanded else { return }
         if expanded {
             if autoSelectTab, let active = registry.activeModule {
-                selectTab(active.hasTab ? active.id : "home")
+                selectTab(active.expandTab)
             }
             if UserDefaults.standard.bool(forKey: Prefs.haptics) {
                 NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)

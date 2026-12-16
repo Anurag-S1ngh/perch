@@ -76,7 +76,7 @@ struct IslandView: View {
             .overlay(alignment: .topTrailing) {
                 if mode == .live, let second = controller.registry.secondaryModule {
                     SecondaryBubble(module: second, height: size.height) {
-                        controller.selectTab(second.id)
+                        controller.selectTab(second.expandTab)
                         controller.setExpanded(true, autoSelectTab: false)
                         controller.takeKeyboardFocusFromMouse(deliberate: true)
                     }

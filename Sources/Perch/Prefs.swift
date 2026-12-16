@@ -34,6 +34,7 @@ enum Prefs {
     static let homeSystemStats = "home.systemStats"
     static let awakeDisplay = "awake.display"
     static let awakeLowBatteryStop = "awake.stopOnLowBattery"
+    static let downloadsToShelf = "downloads.addToShelf"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
@@ -67,6 +68,7 @@ enum Prefs {
             homeSystemStats: true,
             awakeDisplay: true,
             awakeLowBatteryStop: true,
+            downloadsToShelf: true,
         ])
     }
 }

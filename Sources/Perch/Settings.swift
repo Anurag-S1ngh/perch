@@ -41,6 +41,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.homeSystemStats) private var homeSystemStats = true
     @AppStorage(Prefs.awakeDisplay) private var awakeDisplay = true
     @AppStorage(Prefs.awakeLowBatteryStop) private var awakeLowBatteryStop = true
+    @AppStorage(Prefs.downloadsToShelf) private var downloadsToShelf = true
 
     @State private var repos = DevModule.repoPaths
     @State private var apiKeyDraft = ""
@@ -254,6 +255,14 @@ struct SettingsView: View {
                 Text("Keep Awake")
             } footer: {
                 Text("Start it from the cup on Home, the right-click menu or perch://awake?minutes=60. Changes apply the next time you start it.")
+            }
+
+            Section {
+                Toggle("Add finished downloads to the Shelf", isOn: $downloadsToShelf)
+            } header: {
+                Text("Downloads")
+            } footer: {
+                Text("Shows progress for downloads into your Downloads folder from apps that report it to macOS, the same progress Finder shows on the file (Safari and Chrome-based browsers do). macOS may ask once for access to the Downloads folder.")
             }
 
             Section("Focus") {

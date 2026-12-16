@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let media = MediaModule()
         let focus = FocusModule()
         let hud = HUDModule(media: media)
+        let shelf = ShelfModule()
         let awake = AwakeModule(battery: battery)
         self.awake = awake
         let modules: [IslandModule] = [
@@ -30,10 +31,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             media,
             focus,
             calendar,
-            ShelfModule(),
+            shelf,
             DevModule(),
             AIModule(),
             battery,
+            DownloadsModule(shelf: shelf),
             awake,
             ToastModule(),
             hud,

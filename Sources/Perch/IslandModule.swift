@@ -33,6 +33,7 @@ class IslandModule: ObservableObject, Identifiable {
         UserDefaults.standard.object(forKey: "module.\(id).enabled") as? Bool ?? true
     }
     var showsIndicator: Bool { false }
+    var expandTab: String { hasTab ? id : "home" }
 
     func start() {}
     func tabVisibilityChanged() {}
