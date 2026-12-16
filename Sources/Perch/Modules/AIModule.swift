@@ -159,12 +159,16 @@ final class AIModule: IslandModule {
         attachment = nil
         messages.append(ChatMessage(role: .assistant, text: ""))
         isStreaming = true
+        let startedIn = conversationID
         task = Task {
             let request = makeRequest(provider: provider, apiKey: key)
             await stream(request, provider: provider)
+            // Switched to another chat while this answer was running (newChat/open
+            // already cleaned up and saved): don't touch the chat now on screen.
+            guard conversationID == startedIn else { return }
             isStreaming = false
             isReasoning = false
-            if messages.last?.role == .assistant, messages.last?.text.isEmpty == true { messages.removeLast() }
+            dropEmptyTrailingAnswer()
             saveCurrent()
             if !isTabVisible, error == nil {
                 ToastModule.log("sparkles", "Answer ready", messages.last { $0.role == .user }?.text)
@@ -176,8 +180,22 @@ final class AIModule: IslandModule {
     func stop() { task?.cancel() }
 
     /// Starts a fresh conversation; the previous one stays in history.
-    func newChat() {
+    /// An answer that never produced text (stopped while thinking) must not be
+    /// kept: it shows as a stuck "…" and Anthropic rejects empty assistant turns.
+    private func dropEmptyTrailingAnswer() {
+        if messages.last?.role == .assistant, messages.last?.text.isEmpty == true { messages.removeLast() }
+    }
+
+    /// Stops a running answer and resets the streaming state right away.
+    private func stopForSwitch() {
         stop()
+        isStreaming = false
+        isReasoning = false
+        dropEmptyTrailingAnswer()
+    }
+
+    func newChat() {
+        stopForSwitch()
         saveCurrent()
         messages.removeAll()
         attachment = nil
@@ -187,7 +205,7 @@ final class AIModule: IslandModule {
     }
 
     func open(_ conversation: Conversation) {
-        stop()
+        stopForSwitch()
         saveCurrent()
         messages = conversation.messages
         conversationID = conversation.id
