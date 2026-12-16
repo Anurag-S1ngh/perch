@@ -138,7 +138,7 @@ struct SettingsView: View {
                     Slider(value: $hoverDelay, in: 0...0.6, step: 0.04)
                     Text("\(Int(hoverDelay * 1000)) ms").monospacedDigit().frame(width: 50, alignment: .trailing)
                 }
-                Toggle("Haptic feedback on expand", isOn: $haptics)
+                Toggle("Haptic feedback", isOn: $haptics)
                 Toggle("Keyboard control when opened with the mouse", isOn: $hoverKeyboard)
                     .help("While the island is open, ← → / 1–9 / Space / Esc control it. Your app gets focus back when it closes.")
                 Toggle("Swipe gestures", isOn: $swipeGestures)

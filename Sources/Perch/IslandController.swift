@@ -477,7 +477,9 @@ final class IslandController: ObservableObject {
         } else {
             return
         }
-        NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
+        if UserDefaults.standard.bool(forKey: Prefs.haptics) {
+            NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
+        }
         guard !Motion.reduced else { return }
         withAnimation(.spring(response: 0.18, dampingFraction: 0.6)) { swipeNudge = fingersRight ? 10 : -10 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {

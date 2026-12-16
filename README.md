@@ -106,7 +106,7 @@ Activities without a tab:
 - **Lock screen**: when you lock the Mac, the island appears on the lock screen with a padlock (and a waveform if music plays), plus widgets under the clock: Now Playing with working controls, battery, next meeting and a running focus timer. Uses private SkyLight APIs (like other island apps); a macOS update could break it. Toggle in Settings → Lock screen.
 - **Notifications** in the pill, one at a time: Bluetooth devices connecting and disconnecting (with AirPods battery), a greeting with an opening padlock when you unlock, Low Power Mode, fully charged, and the new song's title when the track changes.
 - **Music**: the waveform and progress bar take their colour from the album artwork.
-- **Little touches**: sparkle bursts when a focus session ends or the battery is full, haptics on swipes, quick confirmations (✓ Copied, "Next track") for actions.
+- **Little touches**: sparkle bursts when a focus session ends or the battery is full, haptics when the island opens and on swipes (Settings → Island → Haptic feedback), quick confirmations (✓ Copied, "Next track") for actions.
 - **Two activities at once**: when a second thing is live (e.g. a focus timer while music plays), it rides alongside in a small bubble; click it to open that tab.
 - **Recent** (🔔 in the expanded header): the last 25 notifications, including ones that only flashed or were silenced.
 - **Right-click the pill** for quick actions: Start/Pause Focus · Keep Awake · Clipboard History · New AI Chat · Clear Shelf · Quiet Mode · Hide Island for 1 Hour · Settings.
