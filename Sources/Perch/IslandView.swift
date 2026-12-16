@@ -391,9 +391,7 @@ private struct RecentMenu: View {
                 }
             }
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
+        .plainMenu()
         .fixedSize()
         .onHover { if $0 { toasts.markSeen() } }
         .help("Recent notifications")
@@ -458,5 +456,11 @@ extension TimeInterval {
         let s = Int(self.rounded(.down))
         if s >= 3600 { return String(format: "%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60) }
         return String(format: "%d:%02d", s / 60, s % 60)
+    }
+}
+
+extension View {
+    func plainMenu() -> some View {
+        menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
     }
 }

@@ -492,9 +492,7 @@ private struct VolumeRow: View {
                 .background(Capsule().fill(.white.opacity(0.08)))
                 .frame(maxWidth: 140)
             }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .menuIndicator(.hidden)
+            .plainMenu()
             .fixedSize()
             .help("Output device")
         }

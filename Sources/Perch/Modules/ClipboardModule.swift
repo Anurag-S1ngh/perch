@@ -521,9 +521,7 @@ private struct ClipboardExpanded: View {
                         .frame(width: 24, height: 24)
                         .background(Circle().fill(.white.opacity(0.08)))
                 }
-                .menuStyle(.button)
-                .buttonStyle(.plain)
-                .menuIndicator(.hidden)
+                .plainMenu()
                 .fixedSize()
                 .disabled(module.items.isEmpty)
             }

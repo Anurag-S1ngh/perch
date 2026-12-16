@@ -345,9 +345,7 @@ private struct AwakeChip: View {
         } primaryAction: {
             awake.toggle()
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
+        .plainMenu()
         .fixedSize(horizontal: true, vertical: false)
         .onHover { hovering = $0 }
         .help(awake.isActive ? "Keeping your Mac awake · click to stop, hold for durations"

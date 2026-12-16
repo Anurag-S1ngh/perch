@@ -514,9 +514,7 @@ private struct HistoryMenu: View {
                 .frame(width: 23, height: 23)
                 .background(Circle().fill(.white.opacity(0.1)))
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
+        .plainMenu()
         .fixedSize()
         .help("Past conversations")
     }
