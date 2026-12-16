@@ -242,15 +242,21 @@ final class WelcomeWindowController {
         }
         NSApp.activate()
         if let window {
-            if let size = window.contentViewController?.view.fittingSize, size.width > 0 {
-                window.setContentSize(size)
-            }
-            if let screen = NSScreen.main ?? NSScreen.screens.first {
-                let area = screen.visibleFrame
-                window.setFrameOrigin(NSPoint(x: area.midX - window.frame.width / 2,
-                                              y: area.midY - window.frame.height / 2))
-            }
+            window.fitAndCenter()
             window.makeKeyAndOrderFront(nil)
+        }
+    }
+}
+
+extension NSWindow {
+    func fitAndCenter() {
+        if let size = contentViewController?.view.fittingSize, size.width > 0 {
+            setContentSize(size)
+        }
+        if let screen = NSScreen.main ?? NSScreen.screens.first {
+            let area = screen.visibleFrame
+            setFrameOrigin(NSPoint(x: area.midX - frame.width / 2,
+                                   y: area.midY - frame.height / 2))
         }
     }
 }
