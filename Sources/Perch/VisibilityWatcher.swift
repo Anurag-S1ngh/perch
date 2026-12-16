@@ -35,7 +35,11 @@ final class VisibilityWatcher: ObservableObject {
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification] {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.evaluate() }
+                MainActor.assumeIsolated {
+                    // Apps change their menus (windows, modes): re-measure on every switch.
+                    self?.menuCache.removeAll()
+                    self?.evaluate()
+                }
             }
         }
         let timer = Timer(timeInterval: 1.5, repeats: true) { [weak self] _ in
