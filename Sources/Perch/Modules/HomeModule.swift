@@ -325,6 +325,7 @@ private struct SystemStrip: View {
             .frame(width: 20, height: 4)
             Text(value.map { "\(Int(($0 * 100).rounded()))%" } ?? "–")
                 .foregroundStyle(.white.opacity(0.85))
+                .contentTransition(.numericText(value: fraction))
                 .frame(minWidth: 26, alignment: .leading)
         }
         .fixedSize()
