@@ -8,6 +8,7 @@ final class SystemMonitor: ObservableObject {
     @Published private(set) var memory: Double?
     @Published private(set) var download: Double?
     @Published private(set) var upload: Double?
+    @Published private(set) var diskFree: Int64?
 
     private var isActive = false
     private var timer: Timer?
@@ -63,6 +64,9 @@ final class SystemMonitor: ObservableObject {
         }
         if let used = Self.memoryUsed() {
             setIfChanged(\.memory, min(1, used / Double(ProcessInfo.processInfo.physicalMemory)))
+        }
+        if let free = Self.diskFree(), diskFree.map({ abs($0 - free) >= 50_000_000 }) ?? true {
+            diskFree = free
         }
         let now = Date()
         let counters = Self.networkCounters()
@@ -121,6 +125,19 @@ final class SystemMonitor: ObservableObject {
         if value >= 10_000_000 { return String(format: "%.0f MB/s", value / 1_000_000) }
         if value >= 1_000_000 { return String(format: "%.1f MB/s", value / 1_000_000) }
         return String(format: "%.0f KB/s", value / 1_000)
+    }
+
+    static func size(_ bytes: Int64?) -> String {
+        guard let bytes else { return "–" }
+        let gb = Double(bytes) / 1_000_000_000
+        if gb >= 1000 { return String(format: "%.1f TB", gb / 1000) }
+        if gb >= 100 { return String(format: "%.0f GB", gb) }
+        return String(format: "%.1f GB", gb)
+    }
+
+    private static func diskFree() -> Int64? {
+        let home = URL(fileURLWithPath: NSHomeDirectory())
+        return try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
     }
 
     private static let host = mach_host_self()

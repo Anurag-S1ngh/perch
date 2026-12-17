@@ -21,8 +21,8 @@ final class HomeModule: IslandModule {
     override var isEnabled: Bool { true }
     override var expandedHeight: CGFloat { showsStrip ? 112 + HomeView.stripHeight + HomeView.stripGap : 112 }
     override var expandedWidth: CGFloat? {
-        guard media.player == nil else { return nil }
-        return showsStats ? 470 : 412
+        guard media.player == nil, !showsStats else { return nil }
+        return 412
     }
 
     var showsStats: Bool { UserDefaults.standard.bool(forKey: Prefs.homeSystemStats) }
@@ -271,11 +271,12 @@ private struct SystemStrip: View {
     @State private var hovering = false
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             stat(icon: "arrow.down", text: SystemMonitor.rate(system.download), tint: .cyan)
             stat(icon: "arrow.up", text: SystemMonitor.rate(system.upload), tint: .pink)
             meter("CPU", system.cpu)
             meter("RAM", system.memory)
+            disk
         }
         .font(.system(size: 10.5, weight: .semibold, design: .rounded))
         .monospacedDigit()
@@ -286,7 +287,18 @@ private struct SystemStrip: View {
         .onHover { hovering = $0 }
         .onTapGesture { SystemMonitor.openActivityMonitor() }
         .animation(.easeOut(duration: 0.15), value: hovering)
-        .help("Network speed, CPU and memory in use · click to open Activity Monitor")
+        .help("Network speed, CPU and memory in use, free disk space · click to open Activity Monitor")
+    }
+
+    private var disk: some View {
+        let low = (system.diskFree ?? .max) < 10_000_000_000
+        return HStack(spacing: 4) {
+            Image(systemName: "internaldrive").font(.system(size: 9, weight: .bold))
+                .foregroundStyle(low ? .orange : .white.opacity(0.45))
+            Text("\(SystemMonitor.size(system.diskFree)) free")
+                .foregroundStyle(low ? .orange : .white.opacity(0.85))
+        }
+        .fixedSize()
     }
 
     private func stat(icon: String, text: String, tint: Color) -> some View {
