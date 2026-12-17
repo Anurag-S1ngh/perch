@@ -21,8 +21,9 @@ final class HomeModule: IslandModule {
     override var isEnabled: Bool { true }
     override var expandedHeight: CGFloat { showsStrip ? 112 + HomeView.stripHeight + HomeView.stripGap : 112 }
     override var expandedWidth: CGFloat? {
-        guard media.player == nil, !showsStats else { return nil }
-        return 412
+        guard media.player == nil else { return nil }
+        guard showsStats else { return 412 }
+        return UserDefaults.standard.bool(forKey: Prefs.homeNetworkSpeed) ? nil : 470
     }
 
     var showsStats: Bool { UserDefaults.standard.bool(forKey: Prefs.homeSystemStats) }
@@ -269,11 +270,14 @@ private struct StatusCard: View {
 private struct SystemStrip: View {
     @ObservedObject var system: SystemMonitor
     @State private var hovering = false
+    @AppStorage(Prefs.homeNetworkSpeed) private var showsNetwork = false
 
     var body: some View {
         HStack(spacing: 8) {
-            stat(icon: "arrow.down", text: SystemMonitor.rate(system.download), tint: .cyan)
-            stat(icon: "arrow.up", text: SystemMonitor.rate(system.upload), tint: .pink)
+            if showsNetwork {
+                stat(icon: "arrow.down", text: SystemMonitor.rate(system.download), tint: .cyan)
+                stat(icon: "arrow.up", text: SystemMonitor.rate(system.upload), tint: .pink)
+            }
             meter("CPU", system.cpu)
             meter("RAM", system.memory)
             disk
@@ -287,7 +291,7 @@ private struct SystemStrip: View {
         .onHover { hovering = $0 }
         .onTapGesture { SystemMonitor.openActivityMonitor() }
         .animation(.easeOut(duration: 0.15), value: hovering)
-        .help("Network speed, CPU and memory in use, free disk space · click to open Activity Monitor")
+        .help("System status · click to open Activity Monitor")
     }
 
     private var disk: some View {

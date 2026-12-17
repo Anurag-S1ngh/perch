@@ -68,6 +68,10 @@ final class SystemMonitor: ObservableObject {
         if let free = Self.diskFree(), diskFree.map({ abs($0 - free) >= 50_000_000 }) ?? true {
             diskFree = free
         }
+        guard UserDefaults.standard.bool(forKey: Prefs.homeNetworkSpeed) else {
+            lastNetDate = nil
+            return
+        }
         let now = Date()
         let counters = Self.networkCounters()
         if let lastDate = lastNetDate, now.timeIntervalSince(lastDate) > 0.2 {

@@ -32,6 +32,7 @@ enum Prefs {
     static let notifySongChange = "notify.songChange"
     static let notifyNetwork = "notify.network"
     static let homeSystemStats = "home.systemStats"
+    static let homeNetworkSpeed = "home.networkSpeed"
     static let awakeDisplay = "awake.display"
     static let awakeLowBatteryStop = "awake.stopOnLowBattery"
     static let clipboardLimit = "clipboard.limit"
@@ -71,6 +72,7 @@ enum Prefs {
             notifySongChange: true,
             notifyNetwork: true,
             homeSystemStats: true,
+            homeNetworkSpeed: false,
             awakeDisplay: true,
             awakeLowBatteryStop: true,
             clipboardLimit: 50,
