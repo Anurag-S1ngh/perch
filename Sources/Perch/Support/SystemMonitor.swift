@@ -44,7 +44,7 @@ final class SystemMonitor: ObservableObject {
 
     private func schedule() {
         timer?.invalidate()
-        let wantsStats = UserDefaults.standard.bool(forKey: Prefs.homeSystemStats)
+        let wantsStats = Prefs.showsHomeStats
         guard wantsStats else { timer = nil; return }
         let timer = Timer(timeInterval: isActive ? 1 : 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.sample() }
@@ -55,21 +55,22 @@ final class SystemMonitor: ObservableObject {
     }
 
     private func sample() {
-        if let ticks = Self.cpuTicks() {
+        let d = UserDefaults.standard
+        if d.bool(forKey: Prefs.homeCPU), let ticks = Self.cpuTicks() {
             if let last = lastCPU, ticks.total > last.total {
                 let value = Double(ticks.busy &- last.busy) / Double(ticks.total - last.total)
                 setIfChanged(\.cpu, min(1, max(0, value)))
             }
             lastCPU = ticks
         }
-        if let used = Self.memoryUsed() {
+        if d.bool(forKey: Prefs.homeMemory), let used = Self.memoryUsed() {
             setIfChanged(\.memory, min(1, used / Double(ProcessInfo.processInfo.physicalMemory)))
         }
-        if UserDefaults.standard.bool(forKey: Prefs.homeDiskSpace), let free = Self.diskFree(),
+        if d.bool(forKey: Prefs.homeDiskSpace), let free = Self.diskFree(),
            diskFree.map({ abs($0 - free) >= 50_000_000 }) ?? true {
             diskFree = free
         }
-        guard UserDefaults.standard.bool(forKey: Prefs.homeNetworkSpeed) else {
+        guard d.bool(forKey: Prefs.homeNetworkSpeed) else {
             lastNetDate = nil
             return
         }

@@ -31,7 +31,8 @@ enum Prefs {
     static let notifyLowPower = "notify.lowPower"
     static let notifySongChange = "notify.songChange"
     static let notifyNetwork = "notify.network"
-    static let homeSystemStats = "home.systemStats"
+    static let homeCPU = "home.cpu"
+    static let homeMemory = "home.memory"
     static let homeNetworkSpeed = "home.networkSpeed"
     static let homeDiskSpace = "home.diskSpace"
     static let awakeDisplay = "awake.display"
@@ -42,6 +43,11 @@ enum Prefs {
     static let clipboardFlash = "clipboard.flashOnCopy"
     static let downloadsToShelf = "downloads.addToShelf"
     static let simulateNotch = "debug.simulateNotch"
+
+    static var showsHomeStats: Bool {
+        let d = UserDefaults.standard
+        return [homeCPU, homeMemory, homeDiskSpace, homeNetworkSpeed].contains { d.bool(forKey: $0) }
+    }
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
@@ -72,7 +78,8 @@ enum Prefs {
             notifyLowPower: true,
             notifySongChange: true,
             notifyNetwork: true,
-            homeSystemStats: true,
+            homeCPU: true,
+            homeMemory: true,
             homeNetworkSpeed: false,
             homeDiskSpace: false,
             awakeDisplay: true,

@@ -26,7 +26,7 @@ final class HomeModule: IslandModule {
         return UserDefaults.standard.bool(forKey: Prefs.homeNetworkSpeed) ? nil : 470
     }
 
-    var showsStats: Bool { UserDefaults.standard.bool(forKey: Prefs.homeSystemStats) }
+    var showsStats: Bool { Prefs.showsHomeStats }
     var showsStrip: Bool { showsStats || awake.isEnabled }
 
     override func start() { system.start() }
@@ -272,6 +272,8 @@ private struct SystemStrip: View {
     @State private var hovering = false
     @AppStorage(Prefs.homeNetworkSpeed) private var showsNetwork = false
     @AppStorage(Prefs.homeDiskSpace) private var showsDisk = false
+    @AppStorage(Prefs.homeCPU) private var showsCPU = true
+    @AppStorage(Prefs.homeMemory) private var showsMemory = true
 
     var body: some View {
         HStack(spacing: 8) {
@@ -279,8 +281,8 @@ private struct SystemStrip: View {
                 stat(icon: "arrow.down", text: SystemMonitor.rate(system.download), tint: .cyan)
                 stat(icon: "arrow.up", text: SystemMonitor.rate(system.upload), tint: .pink)
             }
-            meter("CPU", system.cpu)
-            meter("RAM", system.memory)
+            if showsCPU { meter("CPU", system.cpu) }
+            if showsMemory { meter("RAM", system.memory) }
             if showsDisk { disk }
         }
         .font(.system(size: 10.5, weight: .semibold, design: .rounded))

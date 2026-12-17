@@ -38,7 +38,8 @@ struct SettingsView: View {
     @AppStorage(Prefs.focusSound) private var focusSound = "Glass"
     @AppStorage(Prefs.shelfAutoClearDays) private var shelfAutoClearDays = 7
     @AppStorage(Prefs.notifyNetwork) private var notifyNetwork = true
-    @AppStorage(Prefs.homeSystemStats) private var homeSystemStats = true
+    @AppStorage(Prefs.homeCPU) private var homeCPU = true
+    @AppStorage(Prefs.homeMemory) private var homeMemory = true
     @AppStorage(Prefs.homeNetworkSpeed) private var homeNetworkSpeed = false
     @AppStorage(Prefs.homeDiskSpace) private var homeDiskSpace = false
     @AppStorage(Prefs.awakeDisplay) private var awakeDisplay = true
@@ -271,11 +272,10 @@ struct SettingsView: View {
             }
 
             Section {
-                Toggle("CPU and memory", isOn: $homeSystemStats)
+                Toggle("CPU usage", isOn: $homeCPU)
+                Toggle("Memory usage", isOn: $homeMemory)
                 Toggle("Free disk space", isOn: $homeDiskSpace)
-                    .disabled(!homeSystemStats)
                 Toggle("Download and upload speed", isOn: $homeNetworkSpeed)
-                    .disabled(!homeSystemStats)
             } header: {
                 Text("Home")
             } footer: {
