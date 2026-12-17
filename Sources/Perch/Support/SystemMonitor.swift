@@ -65,7 +65,8 @@ final class SystemMonitor: ObservableObject {
         if let used = Self.memoryUsed() {
             setIfChanged(\.memory, min(1, used / Double(ProcessInfo.processInfo.physicalMemory)))
         }
-        if let free = Self.diskFree(), diskFree.map({ abs($0 - free) >= 50_000_000 }) ?? true {
+        if UserDefaults.standard.bool(forKey: Prefs.homeDiskSpace), let free = Self.diskFree(),
+           diskFree.map({ abs($0 - free) >= 50_000_000 }) ?? true {
             diskFree = free
         }
         guard UserDefaults.standard.bool(forKey: Prefs.homeNetworkSpeed) else {

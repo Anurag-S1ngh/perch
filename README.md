@@ -74,7 +74,7 @@ security delete-keychain ~/Library/Keychains/perch-signing.keychain-db   # only 
 
 | Tab | What it does | Goes live in the pill when… |
 | --- | --- | --- |
-| Home | Big clock, Now Playing card (hidden when nothing plays), battery ring + focus timer, a strip with CPU / memory / free disk space (orange below 10 GB) and optionally download / upload speed (Settings → Modules; off by default). Click it for Activity Monitor and the **Keep Awake** cup | — |
+| Home | Big clock, Now Playing card (hidden when nothing plays), battery ring + focus timer, a strip with CPU / memory and, optionally, free disk space (orange below 10 GB) and download / upload speed (both off by default; Settings → Modules). Click it for Activity Monitor and the **Keep Awake** cup | — |
 | Now Playing | Spotify / Apple Music artwork, progress, controls | music is playing |
 | Focus | Pomodoro timer with 15/25/50 presets | a timer is running or paused |
 | Calendar | Day agenda + month grid (click a day to see its events), **Join** button for Meet/Zoom/Teams links | a meeting starts within 10 min |

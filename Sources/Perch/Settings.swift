@@ -40,6 +40,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.notifyNetwork) private var notifyNetwork = true
     @AppStorage(Prefs.homeSystemStats) private var homeSystemStats = true
     @AppStorage(Prefs.homeNetworkSpeed) private var homeNetworkSpeed = false
+    @AppStorage(Prefs.homeDiskSpace) private var homeDiskSpace = false
     @AppStorage(Prefs.awakeDisplay) private var awakeDisplay = true
     @AppStorage(Prefs.awakeLowBatteryStop) private var awakeLowBatteryStop = true
     @AppStorage(Prefs.clipboardLimit) private var clipboardLimit = 50
@@ -270,7 +271,9 @@ struct SettingsView: View {
             }
 
             Section {
-                Toggle("CPU, memory and free disk space", isOn: $homeSystemStats)
+                Toggle("CPU and memory", isOn: $homeSystemStats)
+                Toggle("Free disk space", isOn: $homeDiskSpace)
+                    .disabled(!homeSystemStats)
                 Toggle("Download and upload speed", isOn: $homeNetworkSpeed)
                     .disabled(!homeSystemStats)
             } header: {

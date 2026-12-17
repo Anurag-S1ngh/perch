@@ -271,6 +271,7 @@ private struct SystemStrip: View {
     @ObservedObject var system: SystemMonitor
     @State private var hovering = false
     @AppStorage(Prefs.homeNetworkSpeed) private var showsNetwork = false
+    @AppStorage(Prefs.homeDiskSpace) private var showsDisk = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -280,7 +281,7 @@ private struct SystemStrip: View {
             }
             meter("CPU", system.cpu)
             meter("RAM", system.memory)
-            disk
+            if showsDisk { disk }
         }
         .font(.system(size: 10.5, weight: .semibold, design: .rounded))
         .monospacedDigit()
