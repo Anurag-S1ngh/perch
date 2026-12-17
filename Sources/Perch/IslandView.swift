@@ -175,6 +175,7 @@ struct IslandView: View {
                 Color.clear.frame(height: controller.notchInset)
                 ExpandedHeader(controller: controller)
                     .frame(height: IslandController.headerHeight)
+                    .zIndex(1) // tooltips hang below the header, over the module content
                 ZStack(alignment: .top) {
                     if let module = controller.selectedModule {
                         module.expanded()
@@ -338,7 +339,7 @@ private struct ExpandedHeader: View {
                         }
                 }
                 .buttonStyle(.plain)
-                .help(index < 9 ? "\(module.name)  (\(index + 1))" : module.name)
+                .islandTip(module.name, key: index < 9 ? "\(index + 1)" : nil)
             }
             Spacer()
             if let toasts = controller.registry.module("toasts") as? ToastModule {
@@ -394,7 +395,7 @@ private struct RecentMenu: View {
         .plainMenu()
         .fixedSize()
         .onHover { if $0 { toasts.markSeen() } }
-        .help("Recent notifications")
+        .islandTip("Recent notifications")
     }
 }
 
@@ -417,6 +418,73 @@ struct IslandButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
+    }
+}
+
+/// In-island tooltip that matches Perch's dark styling (the native `.help` bubble looks out of place on the black island).
+private struct IslandTip: ViewModifier {
+    let text: String
+    let key: String?
+
+    @State private var shown = false
+    @State private var pending: DispatchWorkItem?
+
+    func body(content: Content) -> some View {
+        content
+            .onHover { inside in
+                pending?.cancel()
+                if inside {
+                    let work = DispatchWorkItem { withAnimation(.easeOut(duration: 0.14)) { shown = true } }
+                    pending = work
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: work)
+                } else {
+                    withAnimation(.easeIn(duration: 0.08)) { shown = false }
+                }
+            }
+            .onDisappear { pending?.cancel(); shown = false }
+            .overlay {
+                GeometryReader { geo in
+                    if shown {
+                        bubble
+                            .fixedSize()
+                            .frame(width: geo.size.width) // centred under the control
+                            .offset(y: geo.size.height + 6)
+                            .transition(Motion.reduced ? .opacity
+                                : .opacity.combined(with: .offset(y: -3)))
+                    }
+                }
+                .allowsHitTesting(false)
+            }
+            .zIndex(shown ? 10 : 0) // draw above neighbouring controls
+            .accessibilityHint(text)
+    }
+
+    private var bubble: some View {
+        HStack(spacing: 6) {
+            Text(text)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.white.opacity(0.92))
+            if let key {
+                Text(key)
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.6))
+                    .frame(minWidth: 15, minHeight: 15)
+                    .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(.white.opacity(0.12)))
+            }
+        }
+        .padding(.leading, 9)
+        .padding(.trailing, key == nil ? 9 : 4)
+        .padding(.vertical, key == nil ? 5 : 3)
+        .background(Capsule().fill(Color(white: 0.15)))
+        .overlay(Capsule().strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.45), radius: 8, y: 3)
+    }
+}
+
+extension View {
+    /// Styled hover tooltip for controls inside the island. Shows below the view.
+    func islandTip(_ text: String, key: String? = nil) -> some View {
+        modifier(IslandTip(text: text, key: key))
     }
 }
 
