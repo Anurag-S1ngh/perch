@@ -74,7 +74,7 @@ security delete-keychain ~/Library/Keychains/perch-signing.keychain-db   # only 
 
 | Tab | What it does | Goes live in the pill when… |
 | --- | --- | --- |
-| Home | Big clock, Now Playing card (hidden when nothing plays), battery ring + focus timer, a strip with network speed / CPU / memory (click for Activity Monitor) and the **Keep Awake** cup | — |
+| Home | Big clock, Now Playing card (hidden when nothing plays), battery ring + focus timer, a strip with network speed / CPU / memory / free disk space (orange below 10 GB; click for Activity Monitor) and the **Keep Awake** cup | — |
 | Now Playing | Spotify / Apple Music artwork, progress, controls | music is playing |
 | Focus | Pomodoro timer with 15/25/50 presets | a timer is running or paused |
 | Calendar | Day agenda + month grid (click a day to see its events), **Join** button for Meet/Zoom/Teams links | a meeting starts within 10 min |
@@ -188,7 +188,7 @@ Perch asks only when a feature needs it, all from **Welcome & Permissions**: Cal
 | `Modules/*.swift` | One file per feature |
 | `Support/System.swift` | Shell runner, AppleScript runner, secrets file, global hotkeys |
 | `Support/Notch.swift` | Notch detection (and the simulated notch for testing) |
-| `Support/SystemMonitor.swift` | CPU / memory / network sampling for Home, offline/online notifications |
+| `Support/SystemMonitor.swift` | CPU / memory / network / free disk sampling for Home, offline/online notifications |
 | `Settings.swift` | Settings window |
 | `Welcome.swift` | Welcome & Permissions window, permission checks |
 | `LockScreen.swift` | Island + widgets above the lock screen (SkyLight) |
