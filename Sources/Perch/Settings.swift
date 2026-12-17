@@ -92,7 +92,11 @@ struct SettingsView: View {
             }
 
             Section("Keyboard shortcuts") {
-                LabeledContent("Open the island", value: "⌥⇧Space")
+                LabeledContent("Open the island", value: "Double-tap ⌥")
+                if !AXIsProcessTrusted() {
+                    Text("Double-tap ⌥ needs Accessibility permission (Welcome & Permissions). Until then, use ⌥⇧Space.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 LabeledContent("Ask AI", value: "⌥Space")
                 LabeledContent("Clipboard history", value: "⌃⌥V")
                 LabeledContent("Switch tabs", value: "← →  or  1–9")
@@ -160,7 +164,7 @@ struct SettingsView: View {
             } header: {
                 Text("Get out of the way")
             } footer: {
-                Text("Right-click the pill for “Hide Island for 1 Hour”. ⌥⇧Space still opens it while hidden.")
+                Text("Right-click the pill for “Hide Island for 1 Hour”. Double-tap ⌥ still opens it while hidden.")
             }
 
             Section {

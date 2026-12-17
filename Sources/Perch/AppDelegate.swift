@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settings: SettingsWindowController!
     private var aiHotKey: HotKey?
     private var islandHotKey: HotKey?
+    private var islandDoubleTap: DoubleTapModifier?
     private var welcome: WelcomeWindowController!
     private var hider: MenuBarHider!
     private var hudReplacer: SystemHUDReplacer!
@@ -62,10 +63,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { self?.controller.toggleAI() }
         }
         if aiHotKey == nil { NSLog("Perch: ⌥Space is taken by another app; AI shortcut disabled") }
+        // Double-tap ⌥ opens the island (needs Accessibility). ⌥⇧Space stays as a fallback without it.
+        islandDoubleTap = DoubleTapModifier(.option) { [weak self] in self?.controller.toggleKeyboard() }
         islandHotKey = HotKey(keyCode: kVK_Space, modifiers: optionKey | shiftKey, id: 2) { [weak self] in
             MainActor.assumeIsolated { self?.controller.toggleKeyboard() }
         }
-        if islandHotKey == nil { NSLog("Perch: ⌥⇧Space is taken by another app; island shortcut disabled") }
         clipboardHotKey = HotKey(keyCode: kVK_ANSI_V, modifiers: controlKey | optionKey, id: 3) { [weak self] in
             MainActor.assumeIsolated { self?.controller.toggleClipboard() }
         }
@@ -134,9 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                          action: #selector(toggleIcons), keyEquivalent: "").target = self
             menu.addItem(.separator())
         }
-        let open = menu.addItem(withTitle: "Open Island", action: #selector(openIsland), keyEquivalent: " ")
-        open.keyEquivalentModifierMask = [.option, .shift]
-        open.target = self
+        menu.addItem(withTitle: "Open Island  (⌥ ⌥)", action: #selector(openIsland), keyEquivalent: "").target = self
         let ask = menu.addItem(withTitle: "Ask AI", action: #selector(askAI), keyEquivalent: " ")
         ask.keyEquivalentModifierMask = [.option]
         ask.target = self

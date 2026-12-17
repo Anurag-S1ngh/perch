@@ -110,7 +110,7 @@ Activities without a tab:
 - **Two activities at once**: when a second thing is live (e.g. a focus timer while music plays), it rides alongside in a small bubble; click it to open that tab.
 - **Recent** (🔔 in the expanded header): the last 25 notifications, including ones that only flashed or were silenced.
 - **Right-click the pill** for quick actions: Start/Pause Focus · Keep Awake · Clipboard History · New AI Chat · Clear Shelf · Quiet Mode · Hide Island for 1 Hour · Settings.
-- **Gets out of the way**: hides during full-screen video and presentations (video players, Keynote/PowerPoint, browsers in full screen), while the screen is shared or recorded, and when snoozed; the idle pill shrinks when an app's menus reach the middle (needs Accessibility). ⌥⇧Space still opens it.
+- **Gets out of the way**: hides during full-screen video and presentations (video players, Keynote/PowerPoint, browsers in full screen), while the screen is shared or recorded, and when snoozed; the idle pill shrinks when an app's menus reach the middle (needs Accessibility). Double-tap ⌥ still opens it.
 - **Quiet mode** keeps the pill still (notifications go to Recent). To follow macOS Focus, add two Shortcuts automations: “When any Focus turns on → Open URL `perch://quiet/on`” and “turns off → `perch://quiet/off`” (Apple's Focus API is reserved for apps with a special entitlement).
 - **Now Playing**: system volume slider and an output-device picker (speakers, AirPods, AirPlay).
 - **Shelf**: the first hover after something is added (dropped, added from Clipboard, or a finished download) opens straight on the Shelf so you see it; after that the island opens as usual. Space for Quick Look on the hovered file; right-click for Quick Look, AirDrop and Share; items clear themselves after a week (Settings → Modules).
@@ -122,7 +122,7 @@ Activities without a tab:
 
 | Shortcut | Does |
 | --- | --- |
-| **⌥⇧Space** | Open/close the island with keyboard control |
+| **Double-tap ⌥** | Open/close the island with keyboard control (needs Accessibility; **⌥⇧Space** also works, with or without it) |
 | **⌃⌥V** | Clipboard history: type to search, **↑ / ↓** to move, **↩** to copy (or paste) |
 | **← / →** or **1–9** | Switch tabs, whether the island was opened by shortcut, hover or click (Settings → Island → "Keyboard control when opened with the mouse"; your app gets focus back when the island closes). Arrows wrap around (← on Home → Ask AI) and also work on Ask AI while its input is empty |
 | **Space** | Play/pause music |

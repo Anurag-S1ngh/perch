@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Security
 import Carbon.HIToolbox
 
@@ -109,6 +109,79 @@ enum SecretStore {
         } catch {
             return false
         }
+    }
+}
+
+/// Fires when a modifier key (Option by default) is tapped twice on its own, like ⌥ ⌥.
+/// Watching other apps' keys needs Accessibility permission; the monitors are reinstalled
+/// when that permission changes so it starts working without a relaunch.
+@MainActor
+final class DoubleTapModifier {
+    private let flag: NSEvent.ModifierFlags
+    private let handler: () -> Void
+    private var monitors: [Any] = []
+
+    /// Max time a single tap may be held, and max gap between the two taps.
+    private let maxHold: TimeInterval = 0.3
+    private let maxGap: TimeInterval = 0.35
+
+    private var downAt: TimeInterval?
+    private var lastTapAt: TimeInterval?
+    private var wasDown = false
+
+    init(_ flag: NSEvent.ModifierFlags = .option, handler: @escaping () -> Void) {
+        self.flag = flag
+        self.handler = handler
+        install()
+        DistributedNotificationCenter.default().addObserver(
+            forName: NSNotification.Name("com.apple.accessibility.api"), object: nil, queue: .main
+        ) { [weak self] _ in
+            // The trust flag updates a moment after the notification.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                MainActor.assumeIsolated { self?.install() }
+            }
+        }
+    }
+
+    private func install() {
+        monitors.forEach(NSEvent.removeMonitor)
+        monitors.removeAll()
+        let mask: NSEvent.EventTypeMask = [.flagsChanged, .keyDown, .leftMouseDown, .rightMouseDown]
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] event in
+            MainActor.assumeIsolated { self?.handle(event) }
+        }) { monitors.append(m) }
+        if let m = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { [weak self] event in
+            MainActor.assumeIsolated { self?.handle(event) }
+            return event
+        }) { monitors.append(m) }
+    }
+
+    private func handle(_ event: NSEvent) {
+        guard event.type == .flagsChanged else { return reset() } // any other key/click breaks the sequence
+        let mods = event.modifierFlags.intersection([.command, .control, .option, .shift, .function])
+        let isDown = mods.contains(flag)
+        defer { wasDown = isDown }
+
+        if mods.subtracting(flag).isEmpty == false { return reset() } // combined with another modifier
+        let now = event.timestamp
+
+        if isDown, !wasDown {
+            downAt = now
+        } else if !isDown, wasDown, let downAt {
+            self.downAt = nil
+            guard now - downAt <= maxHold else { return reset() }
+            if let lastTapAt, now - lastTapAt <= maxGap {
+                reset()
+                handler()
+            } else {
+                lastTapAt = now
+            }
+        }
+    }
+
+    private func reset() {
+        downAt = nil
+        lastTapAt = nil
     }
 }
 
